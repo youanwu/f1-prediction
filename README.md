@@ -33,9 +33,14 @@ The project therefore separates:
 
 - **Season:** 2026 only, Rounds 1–21.
 - **Data snapshot:** 105 complete sessions, 61,996 lap rows, 462 driver-race
-  feature rows.
+  feature rows (one row per driver per race).
 - **Modeling scope:** training-only analysis with leave-one-round-out
-  validation. No final out-of-sample claim is made.
+  validation. Leave-one-round-out (LORO) holds out one race round at a time,
+  refits on the other thirteen, and scores the held-out round; LORO MAE is the
+  average absolute error over those held-out predictions. This is internal
+  validation on R3–R16, not an out-of-sample test on future races; here
+  “out-of-sample” means a later race round that was not used to fit or select
+  the model.
 - **Targets:** clean race pace, finish position, and grid-to-finish change.
 - **Not modeled:** full race simulation, safety-car timing, team orders, fuel
   load, dirty air, and complete pit-lane loss.
@@ -51,8 +56,8 @@ finished race predictor.
 
 - **FastF1 Ergast client / Jolpica** — race and qualifying classifications,
   race/qualifying lap times, grid positions, and pit stops.
-- **OpenF1** — FP1/FP2/FP3 timing, sectors, tyre compounds, stints, weather,
-  and race-control messages.
+- **OpenF1** — FP1/FP2/FP3 (free-practice sessions) timing, sectors, tyre
+  compounds, stints, weather, and race-control messages.
 - **DuckDB / Parquet** — local query and storage layer.
 - **CSV** — text mirror for inspection and non-Python use.
 
@@ -88,9 +93,10 @@ historical responses under `data/raw/openf1_cache/`.
 - separate source and coverage fields;
 - no fabricated total race time for lapped cars.
 
-Race-pace cleaning removes lap 1, pit-in/out laps, yellow/SC/VSC/red-flag laps,
-and laps above 107% of the stint best. A one-lap stint far from the race median
-is treated as a degenerate in/out/session-end lap.
+Race-pace cleaning removes lap 1, pit-in/out laps, yellow/SC/VSC/red-flag laps
+(safety car, virtual safety car, and red flag), and laps more than 7% slower
+than the fastest lap in the same stint. A one-lap stint far from the race
+median is treated as a degenerate in/out/session-end lap.
 
 ---
 
@@ -100,14 +106,19 @@ is treated as a degenerate in/out/session-end lap.
 
 | Feature | Intuition | Timing |
 |---|---|---|
-| `fp_longrun_pace` | practice race-trim pace | pre-qualifying |
+| `fp_longrun_pace` | practice long-run pace on race fuel | pre-qualifying |
 | `quali_gap_pct` | one-lap pace relative to the round median | pre-race |
 | `grid_position` | actual grid after penalties | pre-race |
 | `teammate_quali_gap` | driver vs teammate in qualifying | pre-race |
-| `driver_form` | recent rolling finish position | pre-race |
-| `dnf_rate` | recent team reliability | pre-race |
+| `driver_form` | recent finish position, using only prior rounds | pre-race |
+| `dnf_rate` | recent did-not-finish rate | pre-race |
 | `pit_crew_median` | recent team pit-stop execution | pre-race |
 | `teammate_race_pace_gap` | historical clean-pace gap to teammate | lagged post-race |
+
+The timing column distinguishes information available before qualifying
+(`pre-qualifying`) from information available after qualifying but before the
+race (`pre-race`); the teammate pace gap is lagged, so it only uses earlier
+races.
 
 ### Why normalization matters
 
@@ -124,7 +135,8 @@ and for qualifying:
 quali_gap_pct = quali_lap / round_quali_median - 1
 ```
 
-This removes the track-length and session-level pace effects. Raw
+A value of 0 means the lap equals the session median; 0.01 means it is 1%
+slower. This removes track-length and session-level pace effects. Raw
 `quali_pace` is retained for inspection but is not used as a cross-circuit
 feature.
 
@@ -132,8 +144,10 @@ feature.
 
 ![Feature coverage](results/figures/features/feature_coverage.png)
 
+Coverage is the share of the 462 driver-race rows with a non-missing value.
 Current-week features have high coverage; rolling historical features are
-naturally missing in the first two rounds.
+naturally missing in the first two rounds, when there are no prior races to
+average over.
 
 | Feature group | Coverage |
 |---|---:|
@@ -150,8 +164,9 @@ naturally missing in the first two rounds.
 
 ![fp_longrun_pace](results/figures/features/01_fp_longrun_pace.png)
 
-`fp_longrun_pace` is right-skewed. The R5 cluster is a sprint weekend with only
-FP1; it is a session-structure effect, not eleven independent driver mistakes.
+`fp_longrun_pace` is right-skewed: most laps sit near the session median, while
+a small tail is much slower. The R5 cluster is a sprint weekend with only FP1;
+it is a session-structure effect, not eleven independent driver mistakes.
 
 ![quali_gap_pct](results/figures/features/03_quali_gap_pct.png)
 
@@ -175,18 +190,26 @@ single five-lap clean stint. Short stints are retained with lower weight.
 
 ## 4. Targets and their implications
 
+“Clean race pace” here means a median race lap after removing lap 1, pit stops,
+and flag-affected laps; it is a pace estimate, not an official classification.
+A “classified” finish is a driver who completed enough of the race distance to
+be ranked.
+
 | Target | Definition | What it answers | Main limitation |
 |---|---|---|---|
 | `race_pace_gap_pct` | clean race median relative to race median | How fast was the car in clean air? | fuel, traffic, tyre age |
-| `non_sc_mean_lap_s` | all non-SC laps including pit stops | What was the net lap cost? | mixes pace and pit loss |
-| `race_time_total` | official total race time | Who completed the race fastest? | lead-lap only |
-| `finish_position` | classified finish | Who finished ahead? | grid, strategy, incidents |
+| `non_sc_mean_lap_s` | mean lap time on non-safety-car laps, including pit stops | What was the net lap cost? | mixes pace and pit loss |
+| `race_time_total` | official total race time | Who completed the race fastest? | lead-lap cars only |
+| `finish_position` | classified finish position | Who finished ahead? | grid, strategy, incidents |
 | `race_delta` | grid − finish | Who gained/lost positions? | biased by grid |
 
 The project treats **race pace as the primary dependent variable** and finish
 position as a second-stage outcome. Finish is bounded 1–22 and contains grid,
 strategy, safety-car, and reliability effects; a model trained directly on
 finish naturally compresses predictions toward the middle.
+
+“Lead-lap cars only” means the winner and drivers still on the winner’s lap;
+lapped cars do not receive a made-up total time.
 
 The data also expose a useful distinction:
 
@@ -213,7 +236,9 @@ The data also expose a useful distinction:
 
 ![Feature correlations](results/figures/features/feature_correlations.png)
 
-Key Spearman correlations with finish position:
+Spearman’s ρ is a rank correlation: 1 means two orderings agree perfectly,
+0 means no monotonic relationship, and −1 means they reverse. Here `n` is the
+number of driver-race rows with both values.
 
 | Feature | ρ with finish | n |
 |---|---:|---:|
@@ -235,7 +260,9 @@ causes. The project therefore avoids putting all of them in one model.
 
 ### Stage 1: race-pace model
 
-A high-school-level multiple linear regression is used:
+A high-school-level multiple linear regression is used. Ordinary least squares
+(OLS) picks the coefficients that minimise the sum of squared prediction
+errors.
 
 ```text
 pace_gap = -0.567
@@ -255,12 +282,19 @@ Training: R3–R16; validation: leave-one-round-out. No R17–R21 test set is us
 | std(pred)/std(actual) | 0.898 |
 | compression slope | 0.994 |
 
-The pace target is much better behaved than finish position: the slope is close
-to 1 and predictions do not collapse toward the middle.
+MAE is the average absolute error, and R² is the share of variance explained.
+The standard-deviation ratio compares the spread of predictions with the spread
+of actual values; a compression slope below 1 means predictions are narrower
+than reality. Here the slope is close to 1, so the pace predictions do not
+collapse toward the middle.
 
 ![Pace predictions](results/figures/models/pace_actual_vs_predicted.png)
 
 ### Feature ablation: pace
+
+Feature ablation removes one predictor, refits the model, and compares the
+error. A larger LORO MAE after removal means the feature was carrying useful
+information.
 
 | Model | LORO MAE |
 |---|---:|
@@ -275,6 +309,10 @@ increments, but they reflect current-week pace and historical form.
 
 ### Stage 2: finish given pace
 
+The two-stage model first predicts pace, then feeds that prediction into a
+finish model. The “actual pace” row instead uses the realised race pace; it is
+an explanatory upper bound, not something available before the race.
+
 | Model | Predictors | LORO MAE | R² | compression slope |
 |---|---|---:|---:|---:|
 | Direct finish | grid, driver_form, dnf_rate | 2.532 | 0.587 | 0.979 |
@@ -288,6 +326,9 @@ does not eliminate finish compression.
 ![Finish predictions](results/figures/models/finish_actual_vs_predicted.png)
 
 ### Feature ablation: direct finish
+
+The compact model uses `grid_position`, `driver_form`, and `dnf_rate`; the
+full model adds `fp_longrun_pace` and `pit_crew_median`.
 
 | Model | LORO MAE |
 |---|---:|
@@ -310,7 +351,8 @@ DNF rates are useful context but noisy at team level.
 - No final out-of-sample test.
 - No fuel load, traffic, safety-car timing, team orders, or full pit loss.
 - Race pace still contains tyre-age and strategy effects.
-- Finish is ordinal; OLS is an approximation.
+- Finish is ordinal (a ranking rather than a continuous measurement); OLS is an
+  approximation.
 - Historical features are missing in the first two rounds.
 - Correlations are descriptive, not causal.
 

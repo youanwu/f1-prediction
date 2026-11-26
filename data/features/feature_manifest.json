@@ -1,0 +1,141 @@
+{
+  "season": 2026,
+  "rounds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+  ],
+  "rows": 462,
+  "features_implemented": [
+    "dnf_rate",
+    "driver_form",
+    "finish_grid_delta",
+    "fp_longrun_pace",
+    "grid_position",
+    "pit_crew_median",
+    "pit_outlier_rate",
+    "quali_gap_pct",
+    "quali_pace",
+    "quali_rank",
+    "team_avg_stops",
+    "teammate_quali_gap",
+    "teammate_race_pace_gap"
+  ],
+  "features_planned": [
+    "dnf_cause_rate",
+    "driver_mistake_rate",
+    "driver_race_pace_residual",
+    "first_lap_gain",
+    "fp_longrun_consistency",
+    "fp_race_consistency",
+    "fp_vs_quali",
+    "penalty_risk",
+    "sprint_pace",
+    "strategy_aggressiveness",
+    "track_characteristics",
+    "track_overtaking",
+    "track_pit_loss",
+    "track_sc_probability",
+    "track_type_history",
+    "tyre_deg_slope",
+    "upgrade_form",
+    "weather_forecast",
+    "wet_skill"
+  ],
+  "params": {
+    "fp_longrun_pace": {
+      "k": 5,
+      "session_weights": {
+        "FP1": 0.5,
+        "FP2": 1.0,
+        "FP3": 0.5
+      },
+      "metric_type": "practice_all"
+    },
+    "quali_pace": {},
+    "quali_gap_pct": {},
+    "quali_rank": {},
+    "grid_position": {},
+    "teammate_quali_gap": {},
+    "pit_crew_median": {
+      "window_races": 5,
+      "half_life_races": 2.5,
+      "min_periods": 2,
+      "mode": "decay"
+    },
+    "pit_outlier_rate": {
+      "window_races": 5,
+      "half_life_races": 2.5,
+      "min_periods": 2,
+      "mode": "decay"
+    },
+    "finish_grid_delta": {
+      "window_races": 5,
+      "half_life_races": 3.0,
+      "min_periods": 2,
+      "mode": "decay"
+    },
+    "dnf_rate": {
+      "window_races": 10,
+      "half_life_races": 6.0,
+      "min_periods": 2,
+      "mode": "decay"
+    },
+    "team_avg_stops": {
+      "window_races": 5,
+      "half_life_races": 3.0,
+      "min_periods": 2,
+      "mode": "decay"
+    },
+    "teammate_race_pace_gap": {
+      "window_races": 5,
+      "half_life_races": 3.0,
+      "min_periods": 2,
+      "mode": "decay"
+    },
+    "driver_form": {
+      "window_races": 5,
+      "half_life_races": 3.0,
+      "min_periods": 2,
+      "mode": "decay"
+    },
+    "fp_longrun_consistency": {},
+    "fp_vs_quali": {},
+    "fp_race_consistency": {},
+    "tyre_deg_slope": {},
+    "sprint_pace": {},
+    "weather_forecast": {},
+    "track_characteristics": {},
+    "track_pit_loss": {},
+    "track_sc_probability": {},
+    "track_overtaking": {},
+    "upgrade_form": {},
+    "penalty_risk": {},
+    "dnf_cause_rate": {},
+    "driver_race_pace_residual": {},
+    "strategy_aggressiveness": {},
+    "wet_skill": {},
+    "first_lap_gain": {},
+    "driver_mistake_rate": {},
+    "track_type_history": {}
+  },
+  "params_hash": "1bfceff610aa9fed4ed6bc19aaa2de53c1f2f3c23eb116309026b3ad528b9548"
+}

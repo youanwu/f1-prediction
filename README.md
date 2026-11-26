@@ -1,0 +1,381 @@
+# F1 2026 Race-Pace Prediction
+
+A reproducible data and modeling project for the 2026 Formula 1 season. The
+project studies a simple question:
+
+> How much can pre-race information explain clean race pace, and how much does
+> that pace then explain finish position?
+
+The repository contains a data pipeline, a static 2026 snapshot, feature
+engineering, two notebooks, a small linear model, and all result figures.
+
+---
+
+## 1. Project summary
+
+### Motivation
+
+Formula 1 produces a large amount of pre-race information: practice long runs,
+qualifying pace, grid position, recent form, pit-crew performance, and team
+reliability. A useful prediction project should connect these inputs to a
+well-defined performance target instead of jumping directly to a final race
+result.
+
+The project therefore separates:
+
+1. **data collection and cleaning**;
+2. **feature construction**;
+3. **target definition**;
+4. **exploratory analysis**;
+5. **a transparent baseline model**.
+
+### Scope and limitations
+
+- **Season:** 2026 only, Rounds 1–21.
+- **Data snapshot:** 105 complete sessions, 61,996 lap rows, 462 driver-race
+  feature rows.
+- **Modeling scope:** training-only analysis with leave-one-round-out
+  validation. No final out-of-sample claim is made.
+- **Targets:** clean race pace, finish position, and grid-to-finish change.
+- **Not modeled:** full race simulation, safety-car timing, team orders, fuel
+  load, dirty air, and complete pit-lane loss.
+
+The project is intentionally small. It is a foundation for further work, not a
+finished race predictor.
+
+---
+
+## 2. Data collection
+
+### Sources
+
+- **FastF1 Ergast client / Jolpica** — race and qualifying classifications,
+  race/qualifying lap times, grid positions, and pit stops.
+- **OpenF1** — FP1/FP2/FP3 timing, sectors, tyre compounds, stints, weather,
+  and race-control messages.
+- **DuckDB / Parquet** — local query and storage layer.
+- **CSV** — text mirror for inspection and non-Python use.
+
+### Pipeline
+
+```text
+raw HTTP/cache
+  → interim per-round Parquet
+  → processed star schema
+  → DuckDB views
+  → feature matrix
+  → notebooks and model reports
+```
+
+The static snapshot is under `data/`. To refresh it:
+
+```bash
+make setup
+make data          # Jolpica/FastF1 core data
+make enrich        # OpenF1 practice/tyre/weather/race-control
+make features
+```
+
+The OpenF1 client respects the free-tier limits (3 requests/second and
+30 requests/minute), uses `Retry-After` and exponential backoff, and caches
+historical responses under `data/raw/openf1_cache/`.
+
+### Data cleaning principles
+
+- natural keys rather than random IDs;
+- UTC timestamps and seconds;
+- explicit missingness; missing practice timing is not treated as a slow lap;
+- separate source and coverage fields;
+- no fabricated total race time for lapped cars.
+
+Race-pace cleaning removes lap 1, pit-in/out laps, yellow/SC/VSC/red-flag laps,
+and laps above 107% of the stint best. A one-lap stint far from the race median
+is treated as a degenerate in/out/session-end lap.
+
+---
+
+## 3. Features: intuition, distributions, and renormalization
+
+### Main features
+
+| Feature | Intuition | Timing |
+|---|---|---|
+| `fp_longrun_pace` | practice race-trim pace | pre-qualifying |
+| `quali_gap_pct` | one-lap pace relative to the round median | pre-race |
+| `grid_position` | actual grid after penalties | pre-race |
+| `teammate_quali_gap` | driver vs teammate in qualifying | pre-race |
+| `driver_form` | recent rolling finish position | pre-race |
+| `dnf_rate` | recent team reliability | pre-race |
+| `pit_crew_median` | recent team pit-stop execution | pre-race |
+| `teammate_race_pace_gap` | historical clean-pace gap to teammate | lagged post-race |
+
+### Why normalization matters
+
+Raw lap times are not comparable across circuits. A 90-second lap at one track
+can be fast; at another it can be slow. The project therefore uses:
+
+```text
+gap_l = lap_time / session_median - 1
+```
+
+and for qualifying:
+
+```text
+quali_gap_pct = quali_lap / round_quali_median - 1
+```
+
+This removes the track-length and session-level pace effects. Raw
+`quali_pace` is retained for inspection but is not used as a cross-circuit
+feature.
+
+### Coverage
+
+![Feature coverage](results/figures/features/feature_coverage.png)
+
+Current-week features have high coverage; rolling historical features are
+naturally missing in the first two rounds.
+
+| Feature group | Coverage |
+|---|---:|
+| `grid_position` | 100.0% |
+| `fp_longrun_pace` | 99.8% |
+| `quali_gap_pct` / `quali_rank` | 98.3% |
+| `teammate_quali_gap` | 96.5% |
+| `dnf_rate` | 90.5% |
+| `pit_crew_median` | 90.0% |
+| `driver_form` / `finish_grid_delta` | 85.1% |
+| `teammate_race_pace_gap` | 86.6% |
+
+### Distribution examples
+
+![fp_longrun_pace](results/figures/features/01_fp_longrun_pace.png)
+
+`fp_longrun_pace` is right-skewed. The R5 cluster is a sprint weekend with only
+FP1; it is a session-structure effect, not eleven independent driver mistakes.
+
+![quali_gap_pct](results/figures/features/03_quali_gap_pct.png)
+
+`quali_gap_pct` is centered near zero with a long right tail. The tail contains
+wet/dry qualifying transitions and damaged laps, which is why the report keeps
+outlier case studies rather than silently deleting them.
+
+### Cleaning and renormalization rules
+
+1. Remove lap 1 and pit-in/out laps from pace features.
+2. Remove flag-affected laps.
+3. Apply a 107% stint filter.
+4. Remove a single-lap stint only when it is far from the session median.
+5. Report sample size and coverage instead of forcing a hard five-lap gate.
+6. Use training-only medians for missing predictors.
+
+The five-lap gate was removed after it hid a driver with 30 FP2 laps but no
+single five-lap clean stint. Short stints are retained with lower weight.
+
+---
+
+## 4. Targets and their implications
+
+| Target | Definition | What it answers | Main limitation |
+|---|---|---|---|
+| `race_pace_gap_pct` | clean race median relative to race median | How fast was the car in clean air? | fuel, traffic, tyre age |
+| `non_sc_mean_lap_s` | all non-SC laps including pit stops | What was the net lap cost? | mixes pace and pit loss |
+| `race_time_total` | official total race time | Who completed the race fastest? | lead-lap only |
+| `finish_position` | classified finish | Who finished ahead? | grid, strategy, incidents |
+| `race_delta` | grid − finish | Who gained/lost positions? | biased by grid |
+
+The project treats **race pace as the primary dependent variable** and finish
+position as a second-stage outcome. Finish is bounded 1–22 and contains grid,
+strategy, safety-car, and reliability effects; a model trained directly on
+finish naturally compresses predictions toward the middle.
+
+The data also expose a useful distinction:
+
+- **Conditional on actual race pace**, finish gives an explanatory upper bound.
+- **Conditional on predicted race pace**, finish is a genuine pre-race model.
+
+---
+
+## 5. Correlations and scatter plots
+
+### Race pace
+
+![Race pace strip](results/figures/targets/race_pace_strip.png)
+
+### Pace vs finish
+
+![Pace vs finish](results/figures/targets/pace_vs_finish.png)
+
+### Grid to finish
+
+![Grid to finish](results/figures/targets/grid_finish_delta.png)
+
+### Feature-to-feature correlation
+
+![Feature correlations](results/figures/features/feature_correlations.png)
+
+Key Spearman correlations with finish position:
+
+| Feature | ρ with finish | n |
+|---|---:|---:|
+| `quali_rank` | 0.801 | 373 |
+| `quali_gap_pct` | 0.780 | 373 |
+| `driver_form` | 0.737 | 325 |
+| `grid_position` | 0.734 | 378 |
+| `fp_longrun_pace` | 0.470 | 377 |
+| `dnf_rate` | 0.358 | 347 |
+| `pit_crew_median` | 0.264 | 345 |
+
+`quali_gap_pct`, `quali_rank`, and `grid_position` are highly correlated
+(≈0.92–0.97). They are different views of starting order, not independent
+causes. The project therefore avoids putting all of them in one model.
+
+---
+
+## 6. Basic model and feature importance
+
+### Stage 1: race-pace model
+
+A high-school-level multiple linear regression is used:
+
+```text
+pace_gap = -0.567
+         + 0.098 × fp_longrun_pace
+         + 0.687 × quali_gap_pct
+         + 0.104 × teammate_race_pace_gap
+         + 0.073 × driver_form
+```
+
+Training: R3–R16; validation: leave-one-round-out. No R17–R21 test set is used.
+
+| Metric | Value |
+|---|---:|
+| MAE | 0.476 percentage points |
+| R² | 0.797 |
+| Spearman | 0.900 |
+| std(pred)/std(actual) | 0.898 |
+| compression slope | 0.994 |
+
+The pace target is much better behaved than finish position: the slope is close
+to 1 and predictions do not collapse toward the middle.
+
+![Pace predictions](results/figures/models/pace_actual_vs_predicted.png)
+
+### Feature ablation: pace
+
+| Model | LORO MAE |
+|---|---:|
+| full 4 | 0.476 |
+| without `fp_longrun_pace` | 0.477 |
+| without `teammate_race_pace_gap` | 0.480 |
+| without `driver_form` | 0.498 |
+| without `quali_gap_pct` | 0.712 |
+
+`quali_gap_pct` is the essential feature. The other variables provide smaller
+increments, but they reflect current-week pace and historical form.
+
+### Stage 2: finish given pace
+
+| Model | Predictors | LORO MAE | R² | compression slope |
+|---|---|---:|---:|---:|
+| Direct finish | grid, driver_form, dnf_rate | 2.532 | 0.587 | 0.979 |
+| Two-stage, predicted pace | predicted pace, grid, dnf_rate | **2.489** | 0.608 | 0.976 |
+| Conditional on actual pace | actual pace, grid, dnf_rate | **2.276** | 0.664 | 0.989 |
+
+The actual-pace model is explanatory, not pre-race. The predicted-pace model is
+the honest pre-race version. It improves the direct finish model modestly but
+does not eliminate finish compression.
+
+![Finish predictions](results/figures/models/finish_actual_vs_predicted.png)
+
+### Feature ablation: direct finish
+
+| Model | LORO MAE |
+|---|---:|
+| selected compact | 2.532 |
+| without `fp_longrun_pace` | 2.542 |
+| full 5 | 2.620 |
+| without `driver_form` | 2.729 |
+| without `grid_position` | 3.049 |
+
+Grid position and historical form are the robust finish features. Pit-stop and
+DNF rates are useful context but noisy at team level.
+
+---
+
+## 7. Limitations and future work
+
+### Limitations
+
+- One season, 21 rounds; training-only LORO results.
+- No final out-of-sample test.
+- No fuel load, traffic, safety-car timing, team orders, or full pit loss.
+- Race pace still contains tyre-age and strategy effects.
+- Finish is ordinal; OLS is an approximation.
+- Historical features are missing in the first two rounds.
+- Correlations are descriptive, not causal.
+
+### Future directions
+
+1. Add a proper time-based out-of-sample evaluation after freezing the model.
+2. Improve race-pace features with fuel correction, tyre degradation, and traffic.
+3. Add track-level pit loss, safety-car probability, and overtaking difficulty.
+4. Implement cause-specific DNF rates and a reliability model.
+5. Use an ordinal model for finish position.
+6. Build a two-stage model that carries the uncertainty of pace prediction into
+   the finish distribution.
+7. Separate car pace from driver skill using teammate contrasts.
+
+---
+
+## Repository layout
+
+```text
+app/
+  README.md
+  Makefile
+  configs/
+    data.yaml
+    features.yaml
+  data/
+    processed/          # static Parquet snapshot
+    catalog/            # DuckDB catalog
+    features/           # feature matrix
+  src/f1predict/        # data, features, targets, models
+  scripts/
+    fetch_data.py
+    build_features.py
+    run_feature_eda.py
+    run_model.py
+  notebooks/
+    01_feature_eda.ipynb
+    02_model_analysis.ipynb
+  results/
+    figures/
+    tables/
+```
+
+## Quick start
+
+```bash
+cd app
+python -m venv .venv
+source .venv/bin/activate
+make setup
+
+# static snapshot is already included
+python scripts/run_feature_eda.py
+python scripts/run_model.py --study pace
+```
+
+To rebuild the snapshot from the public sources:
+
+```bash
+python scripts/fetch_data.py --rounds 1-21
+python scripts/build_features.py
+```
+
+## Data and code availability
+
+The included snapshot covers R1–R21 of the 2026 season. Raw HTTP caches are not
+included. The fetch scripts reproduce the processed Parquet and DuckDB layers
+from the public sources listed above.

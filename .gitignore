@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/raw/
+data/interim/
+data/csv/
+data/state/
+results/feature_eda/
+results/pace_finish/
+results/linear_training/

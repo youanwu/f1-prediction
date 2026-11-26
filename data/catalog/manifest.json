@@ -1,0 +1,206 @@
+{
+  "generated_at_utc": "2026-11-24T21:13:40+00:00",
+  "season": 2026,
+  "rounds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "interim_rounds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+  ],
+  "schema_version": "1.1.0",
+  "package_version": "0.2.0",
+  "config_hash": "f20f0b6eb1d179f02bcad20808f445bb3dfe74a3c03963340428f111fa65ddcd",
+  "config_file": "configs/data.yaml",
+  "source": {
+    "name": "fastf1_ergast",
+    "backend": "api.jolpi.ca (Ergast successor)",
+    "fastf1_version": "3.9.0",
+    "pyarrow_version": "26.0.0",
+    "pandas_version": "2.3.3",
+    "notes": "Live timing feed requires F1 credentials; practice/SQ timings and tyre/weather data are not available from the free source."
+  },
+  "sessions_by_status": {
+    "complete": 105,
+    "scheduled": 10
+  },
+  "tables": {
+    "dim_season": {
+      "path": "data/processed/dim_season.parquet",
+      "rows": 1,
+      "columns": 6,
+      "sha256": "e3c536ecb5cb8aba660eb2c52862696889ced54c0455366520dfbe2c5045c041"
+    },
+    "dim_event": {
+      "path": "data/processed/dim_event.parquet",
+      "rows": 23,
+      "columns": 14,
+      "sha256": "4d0c988fa5ff76a227cac30cb194114b783d86c3187b4ff28942f403f139ce08"
+    },
+    "dim_session": {
+      "path": "data/processed/dim_session.parquet",
+      "rows": 115,
+      "columns": 19,
+      "sha256": "c3924268d56a687ad2cf105828e3874cdb5e8f94842d2c2262c51c30020c6e5d"
+    },
+    "dim_circuit": {
+      "path": "data/processed/dim_circuit.parquet",
+      "rows": 24,
+      "columns": 8,
+      "sha256": "eb07d420f5e0d53531d7d4116e603739edaf5642481dff2a27232728146a9989"
+    },
+    "dim_driver": {
+      "path": "data/processed/dim_driver.parquet",
+      "rows": 36,
+      "columns": 9,
+      "sha256": "5ea1a4bc50e189fe89598b052f7d3e3a3099e7ef69f95a9c6fad10f95352b24e"
+    },
+    "dim_team": {
+      "path": "data/processed/dim_team.parquet",
+      "rows": 11,
+      "columns": 5,
+      "sha256": "3f5e775930493347828e258256e85f7005542cdc49db0519ec32d7dc44cbe3e0"
+    },
+    "dim_driver_season": {
+      "path": "data/processed/dim_driver_season.parquet",
+      "rows": 26,
+      "columns": 9,
+      "sha256": "814feb13577d891fb4d17ede589c19aaec18fc262befebdb0ed4647b8ccb6d4e"
+    },
+    "fact_session_results": {
+      "path": "data/processed/fact_session_results.parquet",
+      "rows": 1183,
+      "columns": 33,
+      "sha256": "ff65e176e6e45f43e4f15f697fba0f4da0a657e5cb0f19f63c7aab1f3558710f"
+    },
+    "fact_laps": {
+      "path": "data/processed/fact_laps.parquet",
+      "rows": 61996,
+      "columns": 26,
+      "sha256": "abee781d0906ec997b7976de16c62a7034c57295c319d1d7e46e6758b99f9d26"
+    },
+    "fact_pit_stops": {
+      "path": "data/processed/fact_pit_stops.parquet",
+      "rows": 860,
+      "columns": 13,
+      "sha256": "3cf504825d3191429df8deb9cbc18d10eda4c201ddaad2dbbe8bbc247dc1637b"
+    },
+    "dim_seat": {
+      "path": "data/processed/dim_seat.parquet",
+      "rows": 22,
+      "columns": 9,
+      "sha256": "b704b651c521aedc37df5dc74e7a0a5a654af5625a045b1f9cf5557ac30afe7b"
+    },
+    "dim_driver_contract": {
+      "path": "data/processed/dim_driver_contract.parquet",
+      "rows": 32,
+      "columns": 9,
+      "sha256": "7442d2b1686bc6bb2eb954d422176434a13277d6d625072f9c4335e6b9e58822"
+    },
+    "fact_driver_entry": {
+      "path": "data/processed/fact_driver_entry.parquet",
+      "rows": 2106,
+      "columns": 24,
+      "sha256": "d70df439d1b020a60c8dcb005ed9692c7c87f78e864bbc309db851d3e0bd6c1d"
+    },
+    "fact_driver_absence": {
+      "path": "data/processed/fact_driver_absence.parquet",
+      "rows": 34,
+      "columns": 12,
+      "sha256": "7ad40e9cd7c76ea1d9151b2e3e6f36668f2403f8cc18be92d963edbab012d656"
+    },
+    "fact_driver_substitution": {
+      "path": "data/processed/fact_driver_substitution.parquet",
+      "rows": 26,
+      "columns": 22,
+      "sha256": "a1fc2e6ee690c35ec356608fe22d9fd8558bfcccb314b8e7fcf7c73ea65f8de4"
+    },
+    "fact_stints": {
+      "path": "data/processed/fact_stints.parquet",
+      "rows": 8476,
+      "columns": 14,
+      "sha256": "04be926a05401ebed21d1d6d0bac6178a361507cd37a8d29a7cc6602403d7291"
+    },
+    "fact_weather": {
+      "path": "data/processed/fact_weather.parquet",
+      "rows": 10443,
+      "columns": 14,
+      "sha256": "b808d0aafd5a6b3cb6eb0bfbf4012153bb7dfd253d4ce0643409db48d3a1aaa1"
+    },
+    "fact_track_status": {
+      "path": "data/processed/fact_track_status.parquet",
+      "rows": 0,
+      "columns": 10,
+      "sha256": "121e7f977786b5450fcf990767994ea5f1b9092b37398e4adca3f8e78bd8a723"
+    },
+    "fact_race_control": {
+      "path": "data/processed/fact_race_control.parquet",
+      "rows": 9723,
+      "columns": 14,
+      "sha256": "6d8666393661674ec688f5a960f5a2615b9ade82bca5efd6a4839ec07d2e1aee"
+    }
+  },
+  "coverage_file": "data/processed/_meta/coverage.csv",
+  "row_counts": {
+    "dim_season": 1,
+    "dim_event": 23,
+    "dim_session": 115,
+    "dim_circuit": 24,
+    "dim_driver": 36,
+    "dim_team": 11,
+    "dim_driver_season": 26,
+    "fact_session_results": 1183,
+    "fact_laps": 61996,
+    "fact_pit_stops": 860,
+    "dim_seat": 22,
+    "dim_driver_contract": 32,
+    "fact_driver_entry": 2106,
+    "fact_driver_absence": 34,
+    "fact_driver_substitution": 26,
+    "fact_stints": 8476,
+    "fact_weather": 10443,
+    "fact_track_status": 0,
+    "fact_race_control": 9723
+  }
+}

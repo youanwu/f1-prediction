@@ -1,0 +1,2396 @@
+{
+  "schema_version": "1.1.0",
+  "generated_at_utc": "2026-11-24T22:12:10+00:00",
+  "tables": {
+    "dim_season": {
+      "layer": "dim",
+      "grain": "season",
+      "description": "赛季一行；用于按赛季切片和判断赛季是否完整。",
+      "primary_key": [
+        "season"
+      ],
+      "rows": 1,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季年份"
+        },
+        {
+          "name": "rounds",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "锦标赛分站数"
+        },
+        {
+          "name": "sprint_rounds",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "冲刺赛分站数"
+        },
+        {
+          "name": "first_race_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "首站正赛开始（UTC）"
+        },
+        {
+          "name": "last_race_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "末站正赛开始（UTC）"
+        },
+        {
+          "name": "is_complete",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "全部分站是否已有正赛结果"
+        }
+      ]
+    },
+    "dim_event": {
+      "layer": "dim",
+      "grain": "season, round",
+      "description": "分站维度；event_id 是事实表连接的主键。",
+      "primary_key": [
+        "event_id"
+      ],
+      "rows": 23,
+      "columns": [
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛事键，如 2026-01"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号，1 起"
+        },
+        {
+          "name": "event_slug",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "人类可读键，如 2026-01-australian-grand-prix"
+        },
+        {
+          "name": "event_name",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站名，如 Australian Grand Prix"
+        },
+        {
+          "name": "official_name",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "官方全名"
+        },
+        {
+          "name": "circuit_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛道键，连接 dim_circuit"
+        },
+        {
+          "name": "country",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "国家/地区"
+        },
+        {
+          "name": "location",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "举办城市"
+        },
+        {
+          "name": "event_date",
+          "dtype": "date",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "正赛比赛日（UTC 日期口径）"
+        },
+        {
+          "name": "event_format",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "conventional 或 sprint_qualifying"
+        },
+        {
+          "name": "is_sprint",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "是否为冲刺赛周末"
+        },
+        {
+          "name": "first_session_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "周末首个会话开始（UTC）"
+        },
+        {
+          "name": "last_session_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "周末最后一个会话开始（UTC）"
+        }
+      ]
+    },
+    "dim_session": {
+      "layer": "dim",
+      "grain": "session_id",
+      "description": "会话维度：FP/Q/SQ/S/R 的时间、状态与数据覆盖标记。",
+      "primary_key": [
+        "session_id"
+      ],
+      "rows": 115,
+      "columns": [
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话键，如 2026-01-Q"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "所属分站"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "session_type",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "FP1/FP2/FP3/SQ/S/Q/R"
+        },
+        {
+          "name": "session_name",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "官方名称，如 Practice 1"
+        },
+        {
+          "name": "session_order",
+          "dtype": "int8",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "周末内顺序，1 起"
+        },
+        {
+          "name": "is_sprint_weekend",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "所属周末是否为冲刺赛周末"
+        },
+        {
+          "name": "start_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "计划开始时间（UTC，非实际发车时间）"
+        },
+        {
+          "name": "expected_duration_min",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "名义时长（分钟），用于判断是否应已有数据"
+        },
+        {
+          "name": "data_status",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "complete/in_progress/scheduled/missing/missing_source"
+        },
+        {
+          "name": "data_note",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "缺数原因或派生说明"
+        },
+        {
+          "name": "data_source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "该会话事实数据的主要来源"
+        },
+        {
+          "name": "has_results",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否已有名次数据"
+        },
+        {
+          "name": "has_laps",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否已有圈速数据"
+        },
+        {
+          "name": "has_pit_stops",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否已有进站数据"
+        },
+        {
+          "name": "has_weather",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否已有天气数据"
+        },
+        {
+          "name": "has_track_status",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否已有赛道状态数据"
+        },
+        {
+          "name": "has_race_control",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否已有赛会消息数据"
+        }
+      ]
+    },
+    "dim_circuit": {
+      "layer": "dim",
+      "grain": "circuit_id",
+      "description": "赛道维度。",
+      "primary_key": [
+        "circuit_id"
+      ],
+      "rows": 24,
+      "columns": [
+        {
+          "name": "circuit_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛道键"
+        },
+        {
+          "name": "circuit_name",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛道全名"
+        },
+        {
+          "name": "locality",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "城市"
+        },
+        {
+          "name": "country",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "国家/地区"
+        },
+        {
+          "name": "lat",
+          "dtype": "float64",
+          "unit": "deg",
+          "availability": "static",
+          "nullable": true,
+          "description": "纬度"
+        },
+        {
+          "name": "lon",
+          "dtype": "float64",
+          "unit": "deg",
+          "availability": "static",
+          "nullable": true,
+          "description": "经度"
+        },
+        {
+          "name": "altitude_m",
+          "dtype": "float64",
+          "unit": "m",
+          "availability": "static",
+          "nullable": true,
+          "description": "海拔（免费源未提供，保留列）"
+        },
+        {
+          "name": "url",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "参考链接"
+        }
+      ]
+    },
+    "dim_driver": {
+      "layer": "dim",
+      "grain": "driver_id",
+      "description": "车手维度；driver_id 采用 Jolpica/Ergast 的稳定 driverId。",
+      "primary_key": [
+        "driver_id"
+      ],
+      "rows": 36,
+      "columns": [
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车手稳定键，如 max_verstappen"
+        },
+        {
+          "name": "code",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "三字母缩写，如 VER"
+        },
+        {
+          "name": "number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "正式车手车号；储备车手可能跨队使用不同号码，出场车号见 fact_driver_entry.driver_number"
+        },
+        {
+          "name": "first_name",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "名"
+        },
+        {
+          "name": "last_name",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "姓"
+        },
+        {
+          "name": "full_name",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "全名"
+        },
+        {
+          "name": "nationality",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "国籍"
+        },
+        {
+          "name": "date_of_birth",
+          "dtype": "date",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "出生日期"
+        },
+        {
+          "name": "url",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "参考链接"
+        }
+      ]
+    },
+    "dim_team": {
+      "layer": "dim",
+      "grain": "season, team_id",
+      "description": "车队维度，按赛季保留名称（车队更名不会污染历史）。",
+      "primary_key": [
+        "season",
+        "team_id"
+      ],
+      "rows": 11,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车队稳定键，如 red_bull"
+        },
+        {
+          "name": "team_name",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "该赛季车队名"
+        },
+        {
+          "name": "nationality",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车队国籍"
+        },
+        {
+          "name": "url",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "参考链接"
+        }
+      ]
+    },
+    "dim_driver_season": {
+      "layer": "dim",
+      "grain": "season, driver_id, team_id",
+      "description": "车手-赛季-车队关系；中途换队会产生多行，便于按车队聚合。",
+      "primary_key": [
+        "season",
+        "driver_id",
+        "team_id"
+      ],
+      "rows": 26,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车手"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车队"
+        },
+        {
+          "name": "code",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "三字母缩写"
+        },
+        {
+          "name": "number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "正式车手车号；储备车手可能跨队使用不同号码，出场车号见 fact_driver_entry.driver_number"
+        },
+        {
+          "name": "first_round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "首次代表该车队出赛的分站"
+        },
+        {
+          "name": "last_round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "最后一次代表该车队出赛的分站"
+        },
+        {
+          "name": "rounds_entered",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "代表该车队出赛的分站数（正赛/冲刺有记录）"
+        },
+        {
+          "name": "rounds_classified",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "其中获得正式名次的分站数"
+        }
+      ]
+    },
+    "dim_seat": {
+      "layer": "dim",
+      "grain": "season, seat_id",
+      "description": "车队正式席位（基线）。每个车队 2 个席位；代打/换人不会改席位，只改该席位的实际占用者，具体见 fact_driver_entry。",
+      "primary_key": [
+        "season",
+        "seat_id"
+      ],
+      "rows": 22,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "seat_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "席位键，如 red_bull-2"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "所属车队"
+        },
+        {
+          "name": "seat_label",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "人类可读席位名"
+        },
+        {
+          "name": "regular_driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "该席位的常规车手（基线）"
+        },
+        {
+          "name": "start_round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "基线生效起始分站"
+        },
+        {
+          "name": "end_round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "基线生效结束分站"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "notes",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "备注"
+        }
+      ]
+    },
+    "dim_driver_contract": {
+      "layer": "dim",
+      "grain": "season, driver_id, team_id, role",
+      "description": "车手-车队合同/角色（race/reserve/test/practice）。练习赛代打可能临时代表其他车队，以 fact_driver_entry.team_id 为准。",
+      "primary_key": [
+        "season",
+        "driver_id",
+        "team_id",
+        "role"
+      ],
+      "rows": 32,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车手"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "合同车队"
+        },
+        {
+          "name": "role",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "race/reserve/test/practice"
+        },
+        {
+          "name": "start_round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "合同起始分站"
+        },
+        {
+          "name": "end_round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "合同结束分站"
+        },
+        {
+          "name": "is_primary",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "是否为正式比赛席位"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "notes",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "备注（如可代表多支车队）"
+        }
+      ]
+    },
+    "fact_session_results": {
+      "layer": "fact",
+      "grain": "session_id, driver_id",
+      "description": "会话名次事实。覆盖 R/Q/S，以及由 Sprint 发车位反推的 SQ。Q/S/SQ 相对于正赛是赛前可得；R 为赛后可得。常规/代打/练习赛标签见 fact_driver_entry 或 v_results。",
+      "primary_key": [
+        "session_id",
+        "driver_id"
+      ],
+      "rows": 1183,
+      "columns": [
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "session_type",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "R/Q/S/SQ"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车手"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车队"
+        },
+        {
+          "name": "position",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "官方名次；0 表示维修区发车（仅 SQ 派生时可能出现）"
+        },
+        {
+          "name": "position_text",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "官方名次文本（含 R/NC/DSQ 等）"
+        },
+        {
+          "name": "grid_position",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "发车位；0 表示维修区发车"
+        },
+        {
+          "name": "is_pit_lane_start",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "是否维修区发车"
+        },
+        {
+          "name": "points",
+          "dtype": "float32",
+          "unit": "pts",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "获得积分"
+        },
+        {
+          "name": "status",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "官方状态文本，如 Finished / +1 Lap / Retired"
+        },
+        {
+          "name": "status_code",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "归一化状态码"
+        },
+        {
+          "name": "laps_completed",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "完成圈数"
+        },
+        {
+          "name": "race_time_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "领跑圈完赛者官方总用时；lapped/DNF 为空"
+        },
+        {
+          "name": "gap_to_winner_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "与冠军总时间差；仅领跑圈完赛者，lapped 为空"
+        },
+        {
+          "name": "time_str",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "展示用时间/差距字符串"
+        },
+        {
+          "name": "fastest_lap_rank",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "最快圈排名"
+        },
+        {
+          "name": "fastest_lap_number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "最快圈圈号"
+        },
+        {
+          "name": "fastest_lap_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "最快圈用时"
+        },
+        {
+          "name": "fastest_lap_speed_kph",
+          "dtype": "float32",
+          "unit": "km/h",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "最快圈平均速度（免费源未提供）"
+        },
+        {
+          "name": "q1_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "Q1 最快圈（仅 Q）"
+        },
+        {
+          "name": "q2_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "Q2 最快圈（仅 Q）"
+        },
+        {
+          "name": "q3_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "Q3 最快圈（仅 Q）"
+        },
+        {
+          "name": "is_classified",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "是否进入官方分类"
+        },
+        {
+          "name": "is_dnf",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "是否退赛（不含 DNS/DSQ）"
+        },
+        {
+          "name": "is_dns",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "是否未发车"
+        },
+        {
+          "name": "is_dsq",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "是否取消资格"
+        },
+        {
+          "name": "is_derived",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否为派生记录（SQ 来自 Sprint 发车位）"
+        },
+        {
+          "name": "data_quality",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "official / derived / partial"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "抓取时间"
+        }
+      ]
+    },
+    "fact_laps": {
+      "layer": "fact",
+      "grain": "session_id, driver_id, lap_number",
+      "description": "逐圈事实（长表）。Jolpica 提供比赛圈速与当圈位置；sector/compound/tyre_life 等列预留给 OpenF1/FastF1 计时源，未接入时为空。常规/代打/练习赛标签见 v_laps 或 fact_driver_entry。",
+      "primary_key": [
+        "session_id",
+        "driver_id",
+        "lap_number"
+      ],
+      "rows": 61996,
+      "columns": [
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "session_type",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话类型"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车手"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车队"
+        },
+        {
+          "name": "lap_number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "圈号"
+        },
+        {
+          "name": "position",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "该圈结束时的名次"
+        },
+        {
+          "name": "lap_time_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "圈速（秒）"
+        },
+        {
+          "name": "lap_time_str",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "圈速展示字符串"
+        },
+        {
+          "name": "lap_start_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "该圈开始时间（UTC）；OpenF1 提供，Jolpica 圈速无此字段"
+        },
+        {
+          "name": "sector1_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "第一计时段"
+        },
+        {
+          "name": "sector2_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "第二计时段"
+        },
+        {
+          "name": "sector3_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "第三计时段"
+        },
+        {
+          "name": "speed_trap_kph",
+          "dtype": "float32",
+          "unit": "km/h",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "测速点速度"
+        },
+        {
+          "name": "compound",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "轮胎配方（SOFT/MEDIUM/HARD/INTER/WET）"
+        },
+        {
+          "name": "tyre_life_laps",
+          "dtype": "int16",
+          "unit": "laps",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "轮胎已使用圈数"
+        },
+        {
+          "name": "stint_number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": " stint 序号"
+        },
+        {
+          "name": "is_pit_in_lap",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "是否进站圈"
+        },
+        {
+          "name": "is_pit_out_lap",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "是否出站圈"
+        },
+        {
+          "name": "is_accurate",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "计时是否可信（源标记）"
+        },
+        {
+          "name": "is_deleted",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "圈速是否被删除"
+        },
+        {
+          "name": "track_status",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "该圈赛道状态（绿旗/黄旗/SC 等）"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "抓取时间"
+        }
+      ]
+    },
+    "fact_pit_stops": {
+      "layer": "fact",
+      "grain": "session_id, driver_id, stop_number",
+      "description": "进站事实（正赛）。",
+      "primary_key": [
+        "session_id",
+        "driver_id",
+        "stop_number"
+      ],
+      "rows": 860,
+      "columns": [
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车手"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车队"
+        },
+        {
+          "name": "stop_number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "第几次进站"
+        },
+        {
+          "name": "lap_number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "进站圈号"
+        },
+        {
+          "name": "duration_s",
+          "dtype": "float64",
+          "unit": "s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "进站总耗时"
+        },
+        {
+          "name": "duration_str",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "进站耗时展示字符串"
+        },
+        {
+          "name": "local_time_str",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "进站时刻（比赛当地时间，HH:MM:SS）"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "抓取时间"
+        }
+      ]
+    },
+    "fact_driver_entry": {
+      "layer": "fact",
+      "grain": "session_id, driver_id",
+      "description": "车手参赛事实：每个会话每位实际出场车手一行，并打上常规/代打/练习赛标签。这是给 fact_session_results / fact_laps 做标记的核心表。",
+      "primary_key": [
+        "session_id",
+        "driver_id"
+      ],
+      "rows": 2106,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站"
+        },
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话"
+        },
+        {
+          "name": "session_type",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "FP1/FP2/FP3/SQ/S/Q/R"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车手"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "本次出场代表的车队"
+        },
+        {
+          "name": "seat_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "占用的席位（基线席位）"
+        },
+        {
+          "name": "driver_number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "本次出场使用的车号"
+        },
+        {
+          "name": "entry_role",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "race_regular/race_substitute/practice_only/unknown"
+        },
+        {
+          "name": "is_regular",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否为该席位的常规车手"
+        },
+        {
+          "name": "is_race_substitute",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否为正赛代打"
+        },
+        {
+          "name": "is_practice_only",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否只参加练习赛、未参加该周末正赛"
+        },
+        {
+          "name": "is_practice_substitute",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否在练习赛中替常规车手出场"
+        },
+        {
+          "name": "replacement_for",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "直接替代的车手"
+        },
+        {
+          "name": "absence_root",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "缺席链的根因车手（如 Hadjar）"
+        },
+        {
+          "name": "cascade_depth",
+          "dtype": "int8",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "代打层级：0 常规，1 直接，2 连锁"
+        },
+        {
+          "name": "is_cross_team",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "是否跨车队代打"
+        },
+        {
+          "name": "home_team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "替补车手的所属/合同车队"
+        },
+        {
+          "name": "substitution_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "关联 fact_driver_substitution"
+        },
+        {
+          "name": "reason_code",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "regular/injury/injury_cascade/rookie_practice/reserve_practice/..."
+        },
+        {
+          "name": "reason_text",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "人类可读原因"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "jolpica_results/openf1_drivers/curated"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "构建时间"
+        }
+      ]
+    },
+    "fact_driver_absence": {
+      "layer": "fact",
+      "grain": "season, round, session_type, driver_id",
+      "description": "缺席事实：常规车手/席位在某站或某个练习赛没有出场的记录。session_type='ALL' 表示整个周末；FP1/FP2/FP3 表示单项练习赛。",
+      "primary_key": [
+        "season",
+        "round",
+        "session_type",
+        "driver_id"
+      ],
+      "rows": 34,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "session_type",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "ALL/FP1/FP2/FP3"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "缺席席位所属车队"
+        },
+        {
+          "name": "seat_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "缺席席位"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "缺席车手"
+        },
+        {
+          "name": "reason_code",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "injury/promoted_to_cover/practice_rest/..."
+        },
+        {
+          "name": "reason_text",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "人类可读原因"
+        },
+        {
+          "name": "replacement_driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "替代者（若有）"
+        },
+        {
+          "name": "substitution_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "关联代打记录"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "curated/derived"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "构建时间"
+        }
+      ]
+    },
+    "fact_driver_substitution": {
+      "layer": "fact",
+      "grain": "substitution_id",
+      "description": "代打分类表：正赛代打（injury_cover / cascade_cover）和练习赛代打（rookie_practice / reserve_practice）。父子记录表达连锁换人。",
+      "primary_key": [
+        "substitution_id"
+      ],
+      "rows": 26,
+      "columns": [
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "substitution_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "代打键，如 S2026-R12-red_bull-2"
+        },
+        {
+          "name": "scope",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "race_weekend/practice"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "发生代打的车队"
+        },
+        {
+          "name": "seat_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "发生代打的席位"
+        },
+        {
+          "name": "absent_driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "被替代的车手"
+        },
+        {
+          "name": "substitute_driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "替代车手"
+        },
+        {
+          "name": "start_round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "起始分站"
+        },
+        {
+          "name": "end_round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "结束分站"
+        },
+        {
+          "name": "session_type",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "ALL（正赛周末）或 FP1/FP2/FP3"
+        },
+        {
+          "name": "substitution_kind",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "injury_cover/cascade_cover/rookie_practice/reserve_practice/..."
+        },
+        {
+          "name": "mechanism",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "sister_team_promotion/reserve_callup/practice_loan/..."
+        },
+        {
+          "name": "reason_code",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "injury/injury_cascade/rookie_practice/reserve_practice/..."
+        },
+        {
+          "name": "reason_text",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "人类可读原因"
+        },
+        {
+          "name": "cascade_depth",
+          "dtype": "int8",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "1 直接代打；2 连锁代打"
+        },
+        {
+          "name": "parent_substitution_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "父代打（连锁时）"
+        },
+        {
+          "name": "absence_root",
+          "dtype": "string",
+          "unit": null,
+          "availability": "generated",
+          "nullable": true,
+          "description": "缺席链根因车手"
+        },
+        {
+          "name": "home_team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "替补车手所属车队"
+        },
+        {
+          "name": "is_cross_team",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "是否跨车队代打"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "curated/derived"
+        },
+        {
+          "name": "notes",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "备注"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "构建时间"
+        }
+      ]
+    },
+    "fact_stints": {
+      "layer": "fact",
+      "grain": "session_id, driver_id, stint_number",
+      "description": "轮胎 stint 事实。需要 OpenF1/FastF1 计时源；未接入时为空表。",
+      "primary_key": [
+        "session_id",
+        "driver_id",
+        "stint_number"
+      ],
+      "rows": 8476,
+      "columns": [
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车手"
+        },
+        {
+          "name": "team_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "车队"
+        },
+        {
+          "name": "stint_number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "stint 序号"
+        },
+        {
+          "name": "compound",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "轮胎配方"
+        },
+        {
+          "name": "start_lap",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "起始圈"
+        },
+        {
+          "name": "end_lap",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "结束圈"
+        },
+        {
+          "name": "tyre_age_at_start",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "起始时轮胎已用圈数"
+        },
+        {
+          "name": "laps_count",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "stint 圈数"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "抓取时间"
+        }
+      ]
+    },
+    "fact_weather": {
+      "layer": "fact",
+      "grain": "session_id, sample_time_utc",
+      "description": "天气采样事实。需要 OpenF1/FastF1 计时源；未接入时为空表。",
+      "primary_key": [
+        "session_id",
+        "sample_time_utc"
+      ],
+      "rows": 10443,
+      "columns": [
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "sample_time_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "采样时间"
+        },
+        {
+          "name": "air_temp_c",
+          "dtype": "float32",
+          "unit": "°C",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "气温"
+        },
+        {
+          "name": "track_temp_c",
+          "dtype": "float32",
+          "unit": "°C",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "赛道温度"
+        },
+        {
+          "name": "humidity_pct",
+          "dtype": "float32",
+          "unit": "%",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "相对湿度"
+        },
+        {
+          "name": "pressure_mbar",
+          "dtype": "float32",
+          "unit": "mbar",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "气压"
+        },
+        {
+          "name": "wind_speed_ms",
+          "dtype": "float32",
+          "unit": "m/s",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "风速"
+        },
+        {
+          "name": "wind_direction_deg",
+          "dtype": "int16",
+          "unit": "deg",
+          "availability": "post_session",
+          "nullable": true,
+          "description": "风向"
+        },
+        {
+          "name": "rainfall",
+          "dtype": "boolean",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "是否降雨"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "抓取时间"
+        }
+      ]
+    },
+    "fact_track_status": {
+      "layer": "fact",
+      "grain": "session_id, start_utc",
+      "description": "赛道状态区间（绿旗/黄旗/SC/红旗）。需要计时源；未接入时为空表。",
+      "primary_key": [
+        "session_id",
+        "start_utc"
+      ],
+      "rows": 0,
+      "columns": [
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "start_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "状态开始"
+        },
+        {
+          "name": "end_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "状态结束；最后一段为空"
+        },
+        {
+          "name": "status_code",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "1 绿旗 / 2 黄旗 / 4 SC / 5 红旗 / 6 VSC / 7 VSC 结束"
+        },
+        {
+          "name": "status_label",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "状态文本"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "抓取时间"
+        }
+      ]
+    },
+    "fact_race_control": {
+      "layer": "fact",
+      "grain": "session_id, message_seq",
+      "description": "赛会消息事实。需要计时源；未接入时为空表。",
+      "primary_key": [
+        "session_id",
+        "message_seq"
+      ],
+      "rows": 9723,
+      "columns": [
+        {
+          "name": "session_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "会话"
+        },
+        {
+          "name": "event_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站"
+        },
+        {
+          "name": "season",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "赛季"
+        },
+        {
+          "name": "round",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "分站序号"
+        },
+        {
+          "name": "message_seq",
+          "dtype": "int32",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "会话内消息序号"
+        },
+        {
+          "name": "message_time_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "消息时间"
+        },
+        {
+          "name": "lap_number",
+          "dtype": "int16",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "相关圈号"
+        },
+        {
+          "name": "category",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "消息类别"
+        },
+        {
+          "name": "flag",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "旗语"
+        },
+        {
+          "name": "scope",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "作用范围"
+        },
+        {
+          "name": "message",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "消息正文"
+        },
+        {
+          "name": "driver_id",
+          "dtype": "string",
+          "unit": null,
+          "availability": "post_session",
+          "nullable": true,
+          "description": "相关车手（若有）"
+        },
+        {
+          "name": "source",
+          "dtype": "string",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "数据来源"
+        },
+        {
+          "name": "ingested_at_utc",
+          "dtype": "datetime_utc",
+          "unit": null,
+          "availability": "static",
+          "nullable": true,
+          "description": "抓取时间"
+        }
+      ]
+    }
+  }
+}

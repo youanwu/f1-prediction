@@ -1,0 +1,71 @@
+# 数据管线配置 —— 所有会改变数据内容的开关都放在这里。
+# 该文件的 SHA-256 会写入每次构建的 manifest，因此改配置即可追溯到不同数据版本。
+
+project:
+  name: f1-predictor
+  primary_season: 2026
+
+ingest:
+  # 抓取哪些赛季/分站。rounds: null = 全部；也可写 [1, 2, 3] 或 "1-5,7"（CLI 覆盖）。
+  seasons: [2026]
+  rounds: null
+  # 事实层采集的会话类型（名次/圈速/进站）。
+  # FP1/FP2/FP3 与 SQ 的官方计时在免费源中不可得，见 docs/decisions。
+  session_types: [R, Q, S, SQ]
+  # 是否把 testing 赛前测试纳入维度（测试无免费计时数据，默认不纳入）。
+  include_testing: false
+  # 从 Sprint 发车位反推 Sprint Qualifying 名次（无圈速）。
+  derive_sprint_qualifying: true
+  # 只抓取“已开始”的会话（开始时间 <= now + 30min），避免对未发生的比赛发请求。
+  only_due_sessions: true
+  # 已成功且未改配置的分站默认跳过，避免重复消耗 Jolpica 200 次/小时。
+  # 需要强制刷新（比赛刚结束/上游修订）时用 --force 或 --no-cache。
+  skip_existing: true
+  page_size: 100          # Jolpica 单页上限 100
+  request_pause_s: 0.35   # 每次 API 调用后的礼貌停顿
+  retries: 4
+  retry_backoff_s: 2.0
+  http_cache: true        # 使用 FastF1 的 12h HTTP 缓存；--no-cache 可关闭
+  timeout_s: 30
+
+sources:
+  # 名次/圈速/进站：FastF1 的 Ergast 客户端（后端 api.jolpi.ca）。
+  # FastF1 的 live-timing 通道自 2025 起需要 F1 账号，本机无凭据，故不使用。
+  results: fastf1_ergast
+  # 可选的第二数据源，用于练习赛/轮胎/天气/赛段。默认关闭，见 ADR-0011。
+  openf1:
+    enabled: false
+    base_url: https://api.openf1.org/v1
+    # Free tier: 3 requests/second, 30 requests/minute.
+    # 2.1 s spacing = ~28.6 requests/minute, below the documented limit.
+    request_interval_s: 2.1
+    retries: 6
+    backoff_base_s: 5.0
+    backoff_max_s: 120.0
+    cache: true
+
+quality:
+  # 验证阈值；超出会报 warning 或 error。
+  min_rounds_with_race_results: 1
+  lap_time_min_s: 30.0
+  lap_time_max_s: 600.0
+  pit_stop_min_s: 1.0
+  pit_stop_max_s: 120.0
+  require_unique_primary_keys: true
+  require_referential_integrity: true
+  # 一场 Race 的圈速覆盖率低于该值仅告警，不阻断（退赛车会天然减少圈数）。
+  warn_race_lap_coverage_below: 0.90
+
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  catalog: data/catalog
+  csv: data/csv
+  state: data/state
+  reports: results
+  logs: logs
+
+eda:
+  clean_lap_pct_of_best: 1.07   # EDA 视图 v_race_pace 的“干净圈”阈值
+  top_n_drivers: 12

@@ -47,6 +47,7 @@ def _load_results(con: duckdb.DuckDBPyConnection, round_no: int) -> pd.DataFrame
     df = con.execute(
         """
         SELECT r.season, r.round, r.driver_id, d.code, r.team_id, t.team_name,
+               e.event_name,
                r.position, r.grid_position, r.is_pit_lane_start,
                r.status, r.status_code, r.laps_completed, r.points,
                r.race_time_s, r.gap_to_winner_s, r.time_str,
@@ -54,6 +55,7 @@ def _load_results(con: duckdb.DuckDBPyConnection, round_no: int) -> pd.DataFrame
         FROM fact_session_results r
         LEFT JOIN dim_driver d ON d.driver_id = r.driver_id
         LEFT JOIN dim_team t ON t.season = r.season AND t.team_id = r.team_id
+        LEFT JOIN dim_event e ON e.event_id = r.event_id
         WHERE r.round = ? AND r.session_type = 'R'
         ORDER BY r.position
         """,

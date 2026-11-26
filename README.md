@@ -220,17 +220,20 @@ The data also expose a useful distinction:
 
 ## 5. Correlations and scatter plots
 
-### Race pace
+The three target figures below are from R1 only. They illustrate the target
+definitions and relationships in one race; they are not a season-wide sample.
 
-![Race pace strip](results/figures/targets/race_pace_strip.png)
+### Race pace (R1)
 
-### Pace vs finish
+![R1 race pace strip](results/figures/targets/race_pace_strip.png)
 
-![Pace vs finish](results/figures/targets/pace_vs_finish.png)
+### Pace vs finish (R1)
 
-### Grid to finish
+![R1 pace vs finish](results/figures/targets/pace_vs_finish.png)
 
-![Grid to finish](results/figures/targets/grid_finish_delta.png)
+### Grid to finish (R1)
+
+![R1 grid to finish](results/figures/targets/grid_finish_delta.png)
 
 ### Feature-to-feature correlation
 
@@ -386,6 +389,7 @@ app/
   scripts/
     fetch_data.py
     build_features.py
+    run_target_eda.py
     run_feature_eda.py
     run_model.py
   notebooks/
@@ -405,6 +409,7 @@ source .venv/bin/activate
 make setup
 
 # static snapshot is already included
+python scripts/run_target_eda.py
 python scripts/run_feature_eda.py
 python scripts/run_model.py --study pace
 ```

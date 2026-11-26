@@ -203,7 +203,7 @@ def _plot_feature(frame: pd.DataFrame, name: str, path: Path) -> None:
 
     for ax in axes.ravel():
         ax.grid(alpha=0.2)
-    fig.suptitle(f"{name}: distribution and targets", fontsize=10)
+    fig.suptitle(f"{name}: 2026 R1–R21 distribution and targets (n={len(valid)})", fontsize=10)
     fig.tight_layout(rect=[0, 0, 1, 0.96])
     fig.savefig(path, bbox_inches="tight")
     plt.close(fig)
@@ -252,7 +252,7 @@ def write_feature_eda(config: Config, *, out_dir: Path | None = None,
     fig, ax = plt.subplots(figsize=(9, 4))
     ax.barh(miss.index[::-1], (100 * miss.values)[::-1], color="#4c78a8")
     ax.set_xlabel("% missing")
-    ax.set_title("Feature missingness (all rows)")
+    ax.set_title("Feature missingness: 2026 R1–R21")
     fig.tight_layout()
     fig.savefig(out_dir / "figures" / "missingness.png", bbox_inches="tight")
     plt.close(fig)
@@ -393,7 +393,7 @@ def write_feature_eda(config: Config, *, out_dir: Path | None = None,
                 ax.text(j, i, f"{v:.2f}\nn={nmat.iloc[i, j]}", ha="center", va="center",
                         fontsize=5.5, color="white" if abs(v) > 0.55 else "#111111")
     fig.colorbar(im, ax=ax, shrink=0.75, label="Spearman ρ")
-    ax.set_title("Feature-to-feature correlation (pairwise n)")
+    ax.set_title("2026 R1–R21 feature correlations (pairwise n)")
     fig.tight_layout()
     fig.savefig(out_dir / "figures" / "feature_correlations.png", bbox_inches="tight")
     plt.close(fig)
@@ -414,7 +414,7 @@ def write_feature_eda(config: Config, *, out_dir: Path | None = None,
     ax.set_xticks(range(len(rounds)), rounds, fontsize=7)
     ax.set_yticks(range(len(features)), features, fontsize=7)
     ax.set_xlabel("Round")
-    ax.set_title("Feature coverage by round (% non-missing)")
+    ax.set_title("2026 R1–R21 feature coverage by round (% non-missing)")
     fig.colorbar(im, ax=ax, shrink=0.7, label="coverage")
     fig.tight_layout()
     fig.savefig(out_dir / "figures" / "feature_coverage.png", bbox_inches="tight")

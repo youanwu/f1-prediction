@@ -104,21 +104,24 @@ median is treated as a degenerate in/out/session-end lap.
 
 ### Main features
 
-| Feature | Intuition | Timing |
-|---|---|---|
-| `fp_longrun_pace` | practice long-run pace on race fuel | pre-qualifying |
-| `quali_gap_pct` | one-lap pace relative to the round median | pre-race |
-| `grid_position` | actual grid after penalties | pre-race |
-| `teammate_quali_gap` | driver vs teammate in qualifying | pre-race |
-| `driver_form` | recent finish position, using only prior rounds | pre-race |
-| `dnf_rate` | recent did-not-finish rate | pre-race |
-| `pit_crew_median` | recent team pit-stop execution | pre-race |
-| `teammate_race_pace_gap` | historical clean-pace gap to teammate | lagged post-race |
+| Feature | Intuition | Definition | Timing |
+|---|---|---|---|
+| `fp_longrun_pace` | practice long-run pace on race fuel | Clean FP laps, turned into percent gaps to each session median; longer stints and FP2 count more. | pre-qualifying |
+| `quali_gap_pct` | one-lap pace relative to the field | Fastest lap from the Q session as a whole, as a percent gap to that round's median fastest Q lap. | pre-race |
+| `grid_position` | actual starting slot | Official grid after penalties; pit-lane starts are flagged separately. | pre-race |
+| `teammate_quali_gap` | qualifying gap to teammate | Own fastest Q lap minus the teammate's fastest Q lap, in seconds. | pre-race |
+| `driver_form` | recent finish form | Average of prior classified finishes, with more weight on recent races, over a 5-race window. | pre-race |
+| `dnf_rate` | team reliability | Team DNFs divided by team entries over the prior 10 races, with more weight on recent races. | pre-race |
+| `pit_crew_median` | pit-stop execution | Team's median time stopped in the pit box in each prior race, averaged over 5 races with more weight on recent ones. | pre-race |
+| `teammate_race_pace_gap` | historical pace gap to teammate | Own median clean race lap minus the teammate's average, over 5 races with more weight on recent ones. | lagged post-race |
 
 The timing column distinguishes information available before qualifying
 (`pre-qualifying`) from information available after qualifying but before the
 race (`pre-race`); the teammate pace gap is lagged, so it only uses earlier
-races.
+races. All historical features use only races before the target round; exact
+window and half-life settings are in `configs/features.yaml`. “More weight on
+recent races” just means older results fade out gradually, with a half-life
+measured in race weekends.
 
 ### Why normalization matters
 

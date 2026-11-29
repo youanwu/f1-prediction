@@ -126,7 +126,7 @@ def fit_linear(frame: pd.DataFrame, *, features: list[str] | None = None,
 
 
 def run_linear_model(config: Config, *, out_dir: Path | None = None) -> dict[str, Any]:
-    frame = pd.read_parquet(config.paths.root / "data" / "features" / "race_model_frame.parquet")
+    frame = pd.read_csv(config.paths.root / "data" / "features" / "race_model_frame.csv")
     out_dir = out_dir or (config.paths.reports / "model_linear")
     out_dir.mkdir(parents=True, exist_ok=True)
 

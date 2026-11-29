@@ -1,0 +1,24 @@
+{
+  "sessions": [
+    "R"
+  ],
+  "rounds": [
+    1
+  ],
+  "params": {
+    "exclude_first_lap": true,
+    "exclude_pit_in": true,
+    "exclude_pit_out": true,
+    "exclude_flags": true,
+    "pct_of_stint_best": 1.07,
+    "single_lap_max_gap": 0.1,
+    "min_clean_laps": null
+  },
+  "raw_laps": 1008,
+  "clean_laps": 831,
+  "stint_rows": 51,
+  "drivers": 20,
+  "session_median": {
+    "R1-2026-01-R": 84.9085
+  }
+}

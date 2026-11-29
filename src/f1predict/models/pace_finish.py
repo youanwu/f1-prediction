@@ -94,7 +94,7 @@ def _finish_loro(finish: pd.DataFrame, features: list[str]) -> pd.DataFrame:
 
 
 def run_pace_finish_study(config: Config, *, out_dir: Path | None = None) -> dict[str, Any]:
-    frame = pd.read_parquet(config.paths.root / "data" / "features" / "race_model_frame.parquet")
+    frame = pd.read_csv(config.paths.root / "data" / "features" / "race_model_frame.csv")
     train = frame[frame["round"].between(*TRAIN_ROUNDS)].copy()
     pace = train[train[PACE_TARGET].notna()].copy()
     finish = train[train["finish_position"].notna() & train[PACE_TARGET].notna()].copy()

@@ -1,35 +1,22 @@
-"""Build race-level targets from the star schema.
+"""Race targets loaded from the CSV snapshot.
 
-Targets:
-- race_pace_green: clean green-flag race pace (no pit/SC/red/first lap)
-- race_time_total: official total race time for lead-lap cars
-- non_sc_mean_lap_s: all non-SC laps including pit stops (diagnostic)
-- race_finish: official finish position for classified cars
-- race_delta: grid -> finish position delta (positive = positions gained)
-
-The module deliberately does not pretend that ``green_lap_sum + pit_stationary``
-is an official total time. The official total is only available for lead-lap
-cars in the current Jolpica feed.
+The public app keeps only CSV files. The analysis reads saved CSV targets directly.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import duckdb
 import numpy as np
 import pandas as pd
 
-from ..research.cleaning import clean_practice_v1
 from ..research.types import CleanResult
 
 LOG = logging.getLogger("f1predict.targets")
-
-PIT_MIN_S = 1.0
-PIT_MAX_S = 120.0
 
 
 @dataclass
@@ -43,37 +30,12 @@ class TargetBundle:
     stats: dict[str, Any]
 
 
-def _load_results(con: duckdb.DuckDBPyConnection, round_no: int) -> pd.DataFrame:
-    df = con.execute(
-        """
-        SELECT r.season, r.round, r.driver_id, d.code, r.team_id, t.team_name,
-               e.event_name,
-               r.position, r.grid_position, r.is_pit_lane_start,
-               r.status, r.status_code, r.laps_completed, r.points,
-               r.race_time_s, r.gap_to_winner_s, r.time_str,
-               r.is_classified, r.is_dnf, r.is_dns, r.is_dsq
-        FROM fact_session_results r
-        LEFT JOIN dim_driver d ON d.driver_id = r.driver_id
-        LEFT JOIN dim_team t ON t.season = r.season AND t.team_id = r.team_id
-        LEFT JOIN dim_event e ON e.event_id = r.event_id
-        WHERE r.round = ? AND r.session_type = 'R'
-        ORDER BY r.position
-        """,
-        [round_no],
-    ).fetchdf()
-    if df.empty:
-        raise RuntimeError(f"No R results for round {round_no}; run ingest first.")
-    df["position"] = pd.to_numeric(df["position"], errors="coerce")
-    df["grid_position"] = pd.to_numeric(df["grid_position"], errors="coerce")
-    for c in ("is_classified", "is_dnf", "is_dns", "is_dsq", "is_pit_lane_start"):
-        df[c] = df[c].fillna(False).astype(bool)
-    # Keep the official position separately; the continuous finish target is
-    # only defined for classified cars. DNF/DNS are handled by their own flags.
-    return derive_finish_columns(df)
+def _target_dir(config: Any, round_no: int) -> Path:
+    return config.paths.root / "data" / "csv" / "targets" / f"r{round_no:02d}"
 
 
 def derive_finish_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Pure finish/delta derivation, separated for unit testing."""
+    """Pure finish/delta derivation, separated for testing."""
     df = df.copy()
     df["official_position"] = df["position"]
     df["finish_position"] = df["position"].where(df["is_classified"])
@@ -88,164 +50,37 @@ def derive_finish_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def _load_pits(con: duckdb.DuckDBPyConnection, round_no: int) -> tuple[pd.DataFrame, pd.DataFrame]:
-    detail = con.execute(
-        """
-        SELECT p.round, p.driver_id, d.code, p.stop_number, p.lap_number, p.duration_s, p.duration_str
-        FROM fact_pit_stops p
-        LEFT JOIN dim_driver d ON d.driver_id = p.driver_id
-        WHERE p.round = ?
-        ORDER BY p.driver_id, p.stop_number
-        """,
-        [round_no],
-    ).fetchdf()
-    if detail.empty:
-        out = pd.DataFrame(columns=["driver_id", "pit_stops", "valid_pit_stops",
-                                    "pit_stationary_s", "pit_stop_median_s",
-                                    "pit_stop_max_s", "pit_outlier_stops"])
-        return out, detail
-    detail["valid"] = detail["duration_s"].between(PIT_MIN_S, PIT_MAX_S, inclusive="both")
-    detail["outlier"] = detail["duration_s"].notna() & ~detail["valid"]
-    agg = (
-        detail.groupby("driver_id", as_index=False)
-        .agg(
-            pit_stops=("stop_number", "size"),
-            valid_pit_stops=("valid", "sum"),
-            pit_stationary_s=("duration_s", lambda s: float(s[detail.loc[s.index, "valid"]].sum())),
-            pit_stop_median_s=("duration_s", lambda s: float(s[detail.loc[s.index, "valid"]].median()) if detail.loc[s.index, "valid"].any() else np.nan),
-            pit_stop_max_s=("duration_s", lambda s: float(s[detail.loc[s.index, "valid"]].max()) if detail.loc[s.index, "valid"].any() else np.nan),
-            pit_outlier_stops=("outlier", "sum"),
-        )
+def _read(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        raise FileNotFoundError(f"Missing CSV target file: {path}")
+    return pd.read_csv(path)
+
+
+def build_bundle(config: Any, *, season: int, round_no: int) -> TargetBundle:
+    """Load precomputed race targets from CSV."""
+    folder = _target_dir(config, round_no)
+    targets = _read(folder / "race_targets.csv")
+    pace = _read(folder / "race_pace_green.csv")
+    results = _read(folder / "race_results.csv")
+    pits = _read(folder / "pit_summary.csv")
+    pit_detail = _read(folder / "pit_stops_detail.csv")
+    clean_laps = _read(folder / "clean_laps.csv")
+    metadata = json.loads((folder / "clean_metadata.json").read_text(encoding="utf-8"))
+
+    if "event_name" not in targets.columns:
+        targets["event_name"] = "Race"
+    targets = derive_finish_columns(targets)
+    clean = CleanResult(
+        clean_laps=clean_laps,
+        stint_summary=pd.DataFrame(),
+        diagnostics=pd.DataFrame(),
+        metadata=metadata,
     )
-    return agg, detail
-
-
-def _load_pace(con: duckdb.DuckDBPyConnection, round_no: int) -> tuple[CleanResult, pd.DataFrame]:
-    clean = clean_practice_v1(
-        con,
-        rounds=[round_no],
-        sessions=["R"],
-        params={
-            "exclude_first_lap": True,
-            "exclude_pit_in": True,
-            "exclude_pit_out": True,
-            "exclude_flags": True,
-            "pct_of_stint_best": 1.07,
-            "single_lap_max_gap": 0.10,
-            "min_clean_laps": None,
-        },
-    )
-    if clean.clean_laps.empty:
-        raise RuntimeError("No clean race laps; is the round enriched?")
-    laps = clean.clean_laps
-    pace = (
-        laps.groupby(["driver_id", "code", "team_id", "team_name"], dropna=False)
-        .agg(
-            clean_laps=("lap_time_s", "size"),
-            median_lap_s=("lap_time_s", "median"),
-            mean_lap_s=("lap_time_s", "mean"),
-            best_lap_s=("lap_time_s", "min"),
-            p10_lap_s=("lap_time_s", lambda s: s.quantile(0.10)),
-            p90_lap_s=("lap_time_s", lambda s: s.quantile(0.90)),
-            std_lap_s=("lap_time_s", "std"),
-            median_gap_l=("gap_l", "median"),
-            best_gap_l=("gap_l", "min"),
-            green_lap_sum_s=("lap_time_s", "sum"),
-            compounds=("compound", lambda s: ",".join(sorted({str(x) for x in s.dropna()}))),
-        )
-        .reset_index()
-    )
-    pace["pace_gap_pct"] = 100.0 * pace["median_gap_l"]
-    pace = pace.sort_values("median_lap_s").reset_index(drop=True)
-    pace["pace_rank"] = np.arange(1, len(pace) + 1)
-    return clean, pace
-
-
-
-def _load_non_sc(con: duckdb.DuckDBPyConnection, round_no: int) -> pd.DataFrame:
-    """Average of all race laps except SC/VSC/red-flag laps.
-
-    This deliberately includes pit in/out and pit lane time. It is the
-    "all non-SC laps" diagnostic, not pure pace and not official total time.
-    """
-    laps = con.execute(
-        """
-        SELECT l.driver_id, d.code, l.lap_number, l.lap_time_s, l.lap_start_utc
-        FROM v_laps l
-        LEFT JOIN dim_driver d ON d.driver_id = l.driver_id
-        WHERE l.round = ? AND l.session_type = 'R'
-        """,
-        [round_no],
-    ).fetchdf()
-    if laps.empty:
-        return pd.DataFrame(columns=["driver_id", "non_sc_laps", "non_sc_mean_lap_s",
-                                     "non_sc_median_lap_s", "non_sc_lap_sum_s"])
-    laps["lap_start_utc"] = pd.to_datetime(laps["lap_start_utc"], utc=True, errors="coerce")
-    laps["lap_end_utc"] = laps["lap_start_utc"] + pd.to_timedelta(laps["lap_time_s"], unit="s")
-    flags = con.execute(
-        """
-        SELECT message_time_utc, flag, category
-        FROM fact_race_control
-        WHERE session_id = (
-            SELECT session_id FROM dim_session
-            WHERE round = ? AND session_type = 'R'
-        )
-        """,
-        [round_no],
-    ).fetchdf()
-    if not flags.empty:
-        flags["message_time_utc"] = pd.to_datetime(flags["message_time_utc"], utc=True, errors="coerce")
-        flag = flags["flag"].fillna("").str.upper()
-        cat = flags["category"].fillna("").str.upper()
-        flags = flags[(flag == "RED") | cat.str.contains("SAFETY", na=False)].dropna(subset=["message_time_utc"])
-    marked = pd.Series(False, index=laps.index)
-    if not flags.empty:
-        times = flags["message_time_utc"].to_numpy()
-        for i, (start, end) in enumerate(zip(laps["lap_start_utc"], laps["lap_end_utc"])):
-            if pd.isna(start) or pd.isna(end):
-                continue
-            if np.any((times >= start) & (times <= end)):
-                marked.iat[i] = True
-    keep = laps[~marked & laps["lap_time_s"].notna()].copy()
-    if keep.empty:
-        return pd.DataFrame(columns=["driver_id", "non_sc_laps", "non_sc_mean_lap_s",
-                                     "non_sc_median_lap_s", "non_sc_lap_sum_s"])
-    return (
-        keep.groupby("driver_id", as_index=False)
-        .agg(
-            non_sc_laps=("lap_time_s", "size"),
-            non_sc_mean_lap_s=("lap_time_s", "mean"),
-            non_sc_median_lap_s=("lap_time_s", "median"),
-            non_sc_lap_sum_s=("lap_time_s", "sum"),
-        )
-    )
-
-
-def build_bundle(con: duckdb.DuckDBPyConnection, *, season: int, round_no: int) -> TargetBundle:
-    clean, pace = _load_pace(con, round_no)
-    results = _load_results(con, round_no)
-    pits, pit_detail = _load_pits(con, round_no)
-    non_sc = _load_non_sc(con, round_no)
-
-    targets = results.merge(
-        pace.drop(columns=["team_id", "team_name"], errors="ignore"),
-        on=["driver_id", "code"], how="left",
-    ).merge(pits, on="driver_id", how="left").merge(non_sc, on="driver_id", how="left")
-    for c in ("pit_stops", "valid_pit_stops", "pit_outlier_stops"):
-        if c in targets:
-            targets[c] = targets[c].fillna(0).astype(int)
-    targets["green_plus_pit_s"] = targets["green_lap_sum_s"] + targets["pit_stationary_s"]
-    targets["race_time_rank"] = targets["race_time_s"].rank(method="min")
-    targets["finish_rank"] = targets["finish_position"].rank(method="min")
-    targets["pace_available"] = targets["median_lap_s"].notna()
-    targets["clean_lap_share"] = np.where(
-        targets["laps_completed"].gt(0),
-        targets["clean_laps"] / targets["laps_completed"],
-        np.nan,
-    )
-
     stats = compute_stats(targets, clean, pits, pit_detail)
-    return TargetBundle(clean, pace, results, pits, pit_detail, targets, stats)
+    return TargetBundle(
+        clean=clean, pace=pace, results=results, pits=pits,
+        pit_detail=pit_detail, targets=targets, stats=stats,
+    )
 
 
 def _spearman(df: pd.DataFrame, a: str, b: str) -> dict[str, Any]:

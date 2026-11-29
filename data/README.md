@@ -1,12 +1,11 @@
 # Data snapshot
 
-This directory contains a static, reproducible snapshot used by the notebooks
-and models.
+This folder is a CSV-only snapshot for the notebooks and analysis scripts.
 
 ```text
-processed/          19 star-schema tables in Parquet
-catalog/f1.duckdb   DuckDB catalog and views
-features/           driver-race feature matrix (Parquet + CSV)
+csv/tables/          processed race tables
+csv/targets/r01/     R1 targets, clean race laps, pit summary
+features/            driver-race feature matrix
 ```
 
 ## Coverage
@@ -20,19 +19,15 @@ features/           driver-race feature matrix (Parquet + CSV)
 - 10,443 weather rows
 - 9,723 race-control rows
 
-Raw HTTP caches are deliberately not included. The fetch scripts rebuild the
-raw/interim/processed layers from the public sources:
+The feature matrix has 462 driver-race rows.
 
-- FastF1 Ergast client / Jolpica
-- OpenF1
+## Files
 
-## Regenerate
+`csv/tables/` contains the main star-schema tables as CSV. `csv/targets/r01/`
+contains the R1 race-target table and the clean laps used for the target
+figures. `features/race_model_frame.csv` is the table read by the notebooks and
+models.
 
-```bash
-make data
-make enrich
-make features
-```
-
-`data/raw/` is created by the fetch scripts and is not part of the committed
-snapshot.
+Raw HTTP caches and raw FastF1 downloads are not included. `make data`
+downloads raw FastF1 race/qualifying CSV files into `data/raw/`; the processed
+snapshot here is already included.

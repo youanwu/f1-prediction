@@ -18,11 +18,7 @@ DEFAULT_CONFIG = Path("configs/data.yaml")
 class Paths:
     root: Path
     raw: Path
-    interim: Path
-    processed: Path
-    catalog: Path
     csv: Path
-    state: Path
     reports: Path
     logs: Path
 
@@ -35,26 +31,13 @@ class Paths:
         return cls(
             root=root.resolve(),
             raw=resolve("raw"),
-            interim=resolve("interim"),
-            processed=resolve("processed"),
-            catalog=resolve("catalog"),
             csv=resolve("csv"),
-            state=resolve("state"),
             reports=resolve("reports"),
             logs=resolve("logs"),
         )
 
     def ensure(self) -> None:
-        for path in (
-            self.raw,
-            self.interim,
-            self.processed,
-            self.catalog,
-            self.csv,
-            self.state,
-            self.reports,
-            self.logs,
-        ):
+        for path in (self.raw, self.csv, self.reports, self.logs):
             path.mkdir(parents=True, exist_ok=True)
         (self.raw / "fastf1_cache").mkdir(parents=True, exist_ok=True)
 
@@ -216,6 +199,3 @@ class Config:
     def season_dir(self, layer: str) -> Path:
         base = {"interim": self.paths.interim, "processed": self.paths.processed}[layer]
         return base / f"season={self.season}"
-
-    def round_dir(self, rnd: int) -> Path:
-        return self.paths.interim / f"season={self.season}" / f"round={rnd:02d}"

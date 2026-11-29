@@ -1,13 +1,13 @@
 # F1 2026 Race-Pace Prediction
 
-A reproducible data and modeling project for the 2026 Formula 1 season. The
+A modeling project for the 2026 Formula 1 season. The
 project studies a simple question:
 
 > How much can pre-race information explain clean race pace, and how much does
 > that pace then explain finish position?
 
-The repository contains a data pipeline, a static 2026 snapshot, feature
-engineering, two notebooks, a small linear model, and all result figures.
+We include python scripts for obtaining data, a 2026 data snapshot, feature
+construction and study, two notebooks, a small linear model, and preliminary result.
 
 ---
 
@@ -15,11 +15,9 @@ engineering, two notebooks, a small linear model, and all result figures.
 
 ### Motivation
 
-Formula 1 produces a large amount of pre-race information: practice long runs,
+A large amount of pre-race information: practice long runs,
 qualifying pace, grid position, recent form, pit-crew performance, and team
-reliability. A useful prediction project should connect these inputs to a
-well-defined performance target instead of jumping directly to a final race
-result.
+reliability can be obtained from F1 races. A useful and intuitive prediction project should connect these inputs to a well-defined performance target.
 
 The project therefore separates:
 
@@ -31,7 +29,7 @@ The project therefore separates:
 
 ### Scope and limitations
 
-- **Season:** 2026 only, Rounds 1–21.
+- **Season:** 2026 only, Rounds 1–21 (as of Nov 25th, 2026).
 - **Data snapshot:** 105 complete sessions, 61,996 lap rows, 462 driver-race
   feature rows (one row per driver per race).
 - **Modeling scope:** training-only analysis with leave-one-round-out
@@ -45,7 +43,7 @@ The project therefore separates:
 - **Not modeled:** full race simulation, safety-car timing, team orders, fuel
   load, dirty air, and complete pit-lane loss.
 
-The project is intentionally small. It is a foundation for further work, not a
+The project is intentionally small. It lays out basic framework for further work, not a
 finished race predictor.
 
 ---
@@ -53,13 +51,13 @@ finished race predictor.
 ## 2. Data collection
 
 ### Sources
-
+From a brief search, we found the following free sources that provide reliable data.
 - **FastF1 Ergast client / Jolpica** — race and qualifying classifications,
   race/qualifying lap times, grid positions, and pit stops.
 - **OpenF1** — FP1/FP2/FP3 (free-practice sessions) timing, sectors, tyre
   compounds, stints, weather, and race-control messages.
-- **DuckDB / Parquet** — local query and storage layer.
-- **CSV** — text mirror for inspection and non-Python use.
+
+We store the data into csv files. 
 
 ### Pipeline
 

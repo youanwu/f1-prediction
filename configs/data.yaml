@@ -58,11 +58,7 @@ quality:
 
 paths:
   raw: data/raw
-  interim: data/interim
-  processed: data/processed
-  catalog: data/catalog
   csv: data/csv
-  state: data/state
   reports: results
   logs: logs
 

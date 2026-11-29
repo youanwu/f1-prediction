@@ -1,0 +1,37 @@
+driver_id,code,number,first_name,last_name,full_name,nationality,date_of_birth,url
+albon,ALB,23,Alexander,Albon,Alexander Albon,Thai,1996-03-23,http://en.wikipedia.org/wiki/Alexander_Albon
+alonso,ALO,14,Fernando,Alonso,Fernando Alonso,Spanish,1981-07-29,http://en.wikipedia.org/wiki/Fernando_Alonso
+antonelli,ANT,12,Andrea Kimi,Antonelli,Andrea Kimi Antonelli,Italian,2006-08-25,https://en.wikipedia.org/wiki/Andrea_Kimi_Antonelli
+paul_aron,ARO,,Paul,Aron,Paul Aron,Estonian,2004-02-04,https://en.wikipedia.org/wiki/Paul_Aron
+bearman,BEA,87,Oliver,Bearman,Oliver Bearman,British,2005-05-08,http://en.wikipedia.org/wiki/Oliver_Bearman
+dino_beganovic,BEG,38,Dino,Beganovic,Dino Beganovic,Swedish,2004-01-19,https://en.wikipedia.org/wiki/Dino_Beganovic
+bortoleto,BOR,5,Gabriel,Bortoleto,Gabriel Bortoleto,Brazilian,2004-10-14,https://en.wikipedia.org/wiki/Gabriel_Bortoleto
+bottas,BOT,77,Valtteri,Bottas,Valtteri Bottas,Finnish,1989-08-28,http://en.wikipedia.org/wiki/Valtteri_Bottas
+luke_browning,BRO,46,Luke,Browning,Luke Browning,British,2002-01-31,https://en.wikipedia.org/wiki/Luke_Browning
+rafael_camara,CAM,51,Rafael,Camara,Rafael Camara,Brazilian,2005-05-05,https://en.wikipedia.org/wiki/Rafael_C%C3%A2mara
+colapinto,COL,43,Franco,Colapinto,Franco Colapinto,Argentine,2003-05-27,http://en.wikipedia.org/wiki/Franco_Colapinto
+jak_crawford,CRA,34,Jak,Crawford,Jak Crawford,American,2005-05-02,https://en.wikipedia.org/wiki/Jak_Crawford
+leonardo_fornaroli,FOR,67,Leonardo,Fornaroli,Leonardo Fornaroli,Italian,2004-12-03,https://en.wikipedia.org/wiki/Leonardo_Fornaroli
+gasly,GAS,10,Pierre,Gasly,Pierre Gasly,French,1996-02-07,http://en.wikipedia.org/wiki/Pierre_Gasly
+hadjar,HAD,6,Isack,Hadjar,Isack Hadjar,French,2004-09-28,https://en.wikipedia.org/wiki/Isack_Hadjar
+hamilton,HAM,44,Lewis,Hamilton,Lewis Hamilton,British,1985-01-07,http://en.wikipedia.org/wiki/Lewis_Hamilton
+colton_herta,HER,,Colton,Herta,Colton Herta,American,2000-03-30,https://en.wikipedia.org/wiki/Colton_Herta
+ryo_hirakawa,HIR,50,Ryo,Hirakawa,Ryo Hirakawa,Japanese,1994-03-07,https://en.wikipedia.org/wiki/Ryo_Hirakawa
+hulkenberg,HUL,27,Nico,Hülkenberg,Nico Hülkenberg,German,1987-08-19,http://en.wikipedia.org/wiki/Nico_H%C3%BClkenberg
+ayumu_iwasa,IWA,36,Ayumu,Iwasa,Ayumu Iwasa,Japanese,2001-09-22,https://en.wikipedia.org/wiki/Ayumu_Iwasa
+lawson,LAW,30,Liam,Lawson,Liam Lawson,New Zealander,2002-02-11,http://en.wikipedia.org/wiki/Liam_Lawson
+leclerc,LEC,16,Charles,Leclerc,Charles Leclerc,Monegasque,1997-10-16,http://en.wikipedia.org/wiki/Charles_Leclerc
+arvid_lindblad,LIN,41,Arvid,Lindblad,Arvid Lindblad,British,2007-08-08,https://en.wikipedia.org/wiki/Arvid_Lindblad
+gabriele_mini,MIN,61,Gabriele,Mini,Gabriele Mini,Italian,2005-03-20,https://en.wikipedia.org/wiki/Gabriele_Mini
+norris,NOR,1,Lando,Norris,Lando Norris,British,1999-11-13,http://en.wikipedia.org/wiki/Lando_Norris
+ocon,OCO,31,Esteban,Ocon,Esteban Ocon,French,1996-09-17,http://en.wikipedia.org/wiki/Esteban_Ocon
+piastri,PIA,81,Oscar,Piastri,Oscar Piastri,Australian,2001-04-06,http://en.wikipedia.org/wiki/Oscar_Piastri
+perez,PER,11,Sergio,Pérez,Sergio Pérez,Mexican,1990-01-26,http://en.wikipedia.org/wiki/Sergio_P%C3%A9rez
+russell,RUS,63,George,Russell,George Russell,British,1998-02-15,http://en.wikipedia.org/wiki/George_Russell_(racing_driver)
+sainz,SAI,55,Carlos,Sainz,Carlos Sainz,Spanish,1994-09-01,http://en.wikipedia.org/wiki/Carlos_Sainz_Jr.
+freddie_slater,SLA,98,Freddie,Slater,Freddie Slater,British,2008-08-09,https://en.wikipedia.org/wiki/Freddie_Slater_(racing_driver)
+stroll,STR,18,Lance,Stroll,Lance Stroll,Canadian,1998-10-29,http://en.wikipedia.org/wiki/Lance_Stroll
+nikola_tsolov,TSO,91,Nikola,Tsolov,Nikola Tsolov,Bulgarian,2006-12-21,https://en.wikipedia.org/wiki/Nikola_Tsolov
+tsunoda,TSU,22,Yuki,Tsunoda,Yuki Tsunoda,Japanese,2000-05-11,http://en.wikipedia.org/wiki/Yuki_Tsunoda
+max_verstappen,VER,3,Max,Verstappen,Max Verstappen,Dutch,1997-09-30,http://en.wikipedia.org/wiki/Max_Verstappen
+frederik_vesti,VES,72,Frederik,Vesti,Frederik Vesti,Danish,2002-01-13,https://en.wikipedia.org/wiki/Frederik_Vesti

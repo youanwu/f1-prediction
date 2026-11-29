@@ -1,0 +1,33 @@
+season,driver_id,team_id,role,start_round,end_round,is_primary,source,notes
+2026,max_verstappen,red_bull,race,1,23,True,curated_seat,Red Bull #1
+2026,hadjar,red_bull,race,1,23,True,curated_seat,Red Bull #2
+2026,lawson,rb,race,1,23,True,curated_seat,Racing Bulls #1
+2026,arvid_lindblad,rb,race,1,23,True,curated_seat,Racing Bulls #2
+2026,russell,mercedes,race,1,23,True,curated_seat,Mercedes #1
+2026,antonelli,mercedes,race,1,23,True,curated_seat,Mercedes #2
+2026,leclerc,ferrari,race,1,23,True,curated_seat,Ferrari #1
+2026,hamilton,ferrari,race,1,23,True,curated_seat,Ferrari #2
+2026,norris,mclaren,race,1,23,True,curated_seat,McLaren #1
+2026,piastri,mclaren,race,1,23,True,curated_seat,McLaren #2
+2026,alonso,aston_martin,race,1,23,True,curated_seat,Aston Martin #1
+2026,stroll,aston_martin,race,1,23,True,curated_seat,Aston Martin #2
+2026,gasly,alpine,race,1,23,True,curated_seat,Alpine #1
+2026,colapinto,alpine,race,1,23,True,curated_seat,Alpine #2
+2026,albon,williams,race,1,23,True,curated_seat,Williams #1
+2026,sainz,williams,race,1,23,True,curated_seat,Williams #2
+2026,ocon,haas,race,1,23,True,curated_seat,Haas #1
+2026,bearman,haas,race,1,23,True,curated_seat,Haas #2
+2026,hulkenberg,audi,race,1,23,True,curated_seat,Audi #1
+2026,bortoleto,audi,race,1,23,True,curated_seat,Audi #2
+2026,perez,cadillac,race,1,23,True,curated_seat,Cadillac #1
+2026,bottas,cadillac,race,1,23,True,curated_seat,Cadillac #2
+2026,tsunoda,red_bull,reserve,1,23,False,curated_contract,Red Bull 储备；R12–R14 在 Racing Bulls 代打。
+2026,jak_crawford,aston_martin,reserve,1,23,False,curated_contract,Aston Martin 储备/测试。
+2026,dino_beganovic,ferrari,reserve,1,23,False,curated_contract,Ferrari 青训/储备。
+2026,paul_aron,alpine,reserve,1,23,False,curated_contract,主要 Alpine 储备；也曾代表 Audi 跑 FP。
+2026,frederik_vesti,mercedes,reserve,1,23,False,curated_contract,Mercedes 储备。
+2026,colton_herta,cadillac,reserve,1,23,False,curated_contract,Cadillac 储备/测试。
+2026,ayumu_iwasa,red_bull,reserve,1,23,False,curated_contract,Red Bull 青训；也曾代表 Racing Bulls 跑 FP。
+2026,leonardo_fornaroli,mclaren,reserve,1,23,False,curated_contract,McLaren 青训。
+2026,luke_browning,williams,reserve,1,23,False,curated_contract,Williams 青训。
+2026,ryo_hirakawa,haas,reserve,1,23,False,curated_contract,Haas 储备。

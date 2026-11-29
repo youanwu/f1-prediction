@@ -1,0 +1,23 @@
+season,round,driver_id,code,team_id,team_name,position,grid_position,is_pit_lane_start,status,status_code,laps_completed,points,race_time_s,gap_to_winner_s,time_str,is_classified,is_dnf,is_dns,is_dsq,official_position,finish_position,start_position,positions_gained,delta_finish_minus_grid,time_available,event_name
+2026,1,russell,RUS,mercedes,Mercedes,1,1,False,Finished,finished,58,25.0,4986.801,0.0,1:23:06.801,True,False,False,False,1,1.0,1,0.0,-0.0,True,Australian Grand Prix
+2026,1,antonelli,ANT,mercedes,Mercedes,2,2,False,Finished,finished,58,18.0,4989.775,2.9739999999992506,+2.974,True,False,False,False,2,2.0,2,0.0,-0.0,True,Australian Grand Prix
+2026,1,leclerc,LEC,ferrari,Ferrari,3,4,False,Finished,finished,58,15.0,5002.32,15.518999999999323,+15.519,True,False,False,False,3,3.0,4,1.0,-1.0,True,Australian Grand Prix
+2026,1,hamilton,HAM,ferrari,Ferrari,4,7,False,Finished,finished,58,12.0,5002.945,16.143999999999323,+16.144,True,False,False,False,4,4.0,7,3.0,-3.0,True,Australian Grand Prix
+2026,1,norris,NOR,mclaren,McLaren,5,6,False,Finished,finished,58,10.0,5038.542,51.740999999999985,+51.741,True,False,False,False,5,5.0,6,1.0,-1.0,True,Australian Grand Prix
+2026,1,max_verstappen,VER,red_bull,Red Bull,6,20,False,Finished,finished,58,8.0,5041.418,54.61699999999928,+54.617,True,False,False,False,6,6.0,20,14.0,-14.0,True,Australian Grand Prix
+2026,1,bearman,BEA,haas,Haas F1 Team,7,12,False,Lapped,lapped,57,6.0,,,+1 Lap,True,False,False,False,7,7.0,12,5.0,-5.0,False,Australian Grand Prix
+2026,1,arvid_lindblad,LIN,rb,RB F1 Team,8,9,False,Lapped,lapped,57,4.0,,,+1 Lap,True,False,False,False,8,8.0,9,1.0,-1.0,False,Australian Grand Prix
+2026,1,bortoleto,BOR,audi,Audi,9,10,False,Lapped,lapped,57,2.0,,,+1 Lap,True,False,False,False,9,9.0,10,1.0,-1.0,False,Australian Grand Prix
+2026,1,gasly,GAS,alpine,Alpine F1 Team,10,14,False,Lapped,lapped,57,1.0,,,+1 Lap,True,False,False,False,10,10.0,14,4.0,-4.0,False,Australian Grand Prix
+2026,1,ocon,OCO,haas,Haas F1 Team,11,13,False,Lapped,lapped,57,0.0,,,+1 Lap,True,False,False,False,11,11.0,13,2.0,-2.0,False,Australian Grand Prix
+2026,1,albon,ALB,williams,Williams,12,15,False,Lapped,lapped,57,0.0,,,+1 Lap,True,False,False,False,12,12.0,15,3.0,-3.0,False,Australian Grand Prix
+2026,1,lawson,LAW,rb,RB F1 Team,13,8,False,Lapped,lapped,57,0.0,,,+1 Lap,True,False,False,False,13,13.0,8,-5.0,5.0,False,Australian Grand Prix
+2026,1,colapinto,COL,alpine,Alpine F1 Team,14,16,False,Lapped,lapped,56,0.0,,,+1 Lap,True,False,False,False,14,14.0,16,2.0,-2.0,False,Australian Grand Prix
+2026,1,sainz,SAI,williams,Williams,15,21,False,Lapped,lapped,56,0.0,,,+1 Lap,True,False,False,False,15,15.0,21,6.0,-6.0,False,Australian Grand Prix
+2026,1,perez,PER,cadillac,Cadillac F1 Team,16,18,False,Lapped,lapped,55,0.0,,,+1 Lap,True,False,False,False,16,16.0,18,2.0,-2.0,False,Australian Grand Prix
+2026,1,stroll,STR,aston_martin,Aston Martin,17,22,False,Lapped,lapped,43,0.0,,,+1 Lap,False,False,False,False,17,,22,,,False,Australian Grand Prix
+2026,1,alonso,ALO,aston_martin,Aston Martin,18,17,False,Retired,retired,21,0.0,,,,False,True,False,False,18,,17,,,False,Australian Grand Prix
+2026,1,bottas,BOT,cadillac,Cadillac F1 Team,19,19,False,Retired,retired,15,0.0,,,,False,True,False,False,19,,19,,,False,Australian Grand Prix
+2026,1,hadjar,HAD,red_bull,Red Bull,20,3,False,Retired,retired,10,0.0,,,,False,True,False,False,20,,3,,,False,Australian Grand Prix
+2026,1,piastri,PIA,mclaren,McLaren,21,5,False,Did not start,dns,0,0.0,,,,False,False,True,False,21,,5,,,False,Australian Grand Prix
+2026,1,hulkenberg,HUL,audi,Audi,22,11,False,Did not start,dns,0,0.0,,,,False,False,True,False,22,,11,,,False,Australian Grand Prix

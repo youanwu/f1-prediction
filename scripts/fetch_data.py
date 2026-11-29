@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""Download/refresh the F1 data snapshot.
+"""Download raw FastF1 session tables as CSV.
+
+This is a small data-acquisition example for the public app. The processed
+CSV snapshot used by the notebooks is already included under data/csv/.
 
 Examples:
-  python scripts/fetch_data.py --rounds 1-21
-  python scripts/fetch_data.py --rounds 1-21 --enrich
-  python scripts/fetch_data.py --force
-
-Jolpica/FastF1 supplies results, race/qualifying laps, and pit stops.
-OpenF1 enrichment is optional and supplies practice laps, tyres, stints,
-weather, and race control. OpenF1 pacing and cache are configured in
-configs/data.yaml.
+  python scripts/fetch_data.py --rounds 1-3
+  python scripts/fetch_data.py --rounds 1-21 --sessions R Q
 """
 from __future__ import annotations
 
@@ -20,32 +17,46 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _bootstrap import ROOT  # noqa: E402
 
-from f1predict.build import build  # noqa: E402
-from f1predict.catalog import build_catalog  # noqa: E402
-from f1predict.config import Config  # noqa: E402
-from f1predict.enrich import enrich_openf1  # noqa: E402
-from f1predict.ingest import ingest  # noqa: E402
+
+def parse_rounds(text: str) -> list[int]:
+    out = []
+    for part in text.split(","):
+        part = part.strip()
+        if "-" in part:
+            a, b = part.split("-", 1)
+            out.extend(range(int(a), int(b) + 1))
+        elif part:
+            out.append(int(part))
+    return out
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--season", type=int, default=2026)
-    parser.add_argument("--rounds", default=None, help='e.g. "1-21"')
-    parser.add_argument("--force", action="store_true")
-    parser.add_argument("--enrich", action="store_true", help="also fetch OpenF1 practice/tyre/weather data")
+    parser.add_argument("--rounds", default="1-21")
+    parser.add_argument("--sessions", nargs="+", default=["R", "Q"])
     args = parser.parse_args()
 
-    cfg = Config.load(ROOT / "configs" / "data.yaml", season=args.season, rounds=args.rounds, root=ROOT)
-    print("Fetching core F1 data ...")
-    state = ingest(cfg, force=args.force)
-    print("Core rows:", {k: v for k, v in state.get("rounds", {}).items() if v.get("status") != "ok"} or "all ok")
-    build(cfg)
-    if args.enrich:
-        print("Fetching OpenF1 enrichment ...")
-        enrich_openf1(cfg, rounds=cfg.rounds)
-        build(cfg)
-    build_catalog(cfg)
-    print("Data ready under:", ROOT / "data")
+    import fastf1
+
+    cache = ROOT / "data" / "raw" / "fastf1_cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    fastf1.Cache.enable_cache(str(cache))
+
+    out_dir = ROOT / "data" / "raw" / "fastf1"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    for rnd in parse_rounds(args.rounds):
+        for kind in args.sessions:
+            try:
+                session = fastf1.get_session(args.season, rnd, kind)
+                session.load(laps=True, telemetry=False, weather=False, messages=False)
+                stem = f"{args.season}-r{rnd:02d}-{kind.lower()}"
+                session.results.to_csv(out_dir / f"{stem}-results.csv", index=False)
+                session.laps.to_csv(out_dir / f"{stem}-laps.csv", index=False)
+                print(f"wrote {stem}")
+            except Exception as exc:
+                print(f"skip R{rnd} {kind}: {exc}")
 
 
 if __name__ == "__main__":

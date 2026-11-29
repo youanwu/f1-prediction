@@ -234,8 +234,8 @@ def _corr_matrix(frame: pd.DataFrame, features: list[str]) -> tuple[pd.DataFrame
 
 def write_feature_eda(config: Config, *, out_dir: Path | None = None,
                       frame_path: Path | None = None) -> dict[str, Any]:
-    frame_path = frame_path or (config.paths.root / "data" / "features" / "race_model_frame.parquet")
-    frame = pd.read_parquet(frame_path)
+    frame_path = frame_path or (config.paths.root / "data" / "features" / "race_model_frame.csv")
+    frame = pd.read_csv(frame_path)
     out_dir = out_dir or (config.paths.reports / "feature_eda")
     (out_dir / "figures").mkdir(parents=True, exist_ok=True)
     (out_dir / "tables").mkdir(parents=True, exist_ok=True)
@@ -423,7 +423,7 @@ def write_feature_eda(config: Config, *, out_dir: Path | None = None,
     header = [
         "# Feature EDA",
         "",
-        "This report is generated from `data/features/race_model_frame.parquet`. "
+        "This report is generated from `data/features/race_model_frame.csv`. "
         "Each implemented feature has its own chapter; the feature-to-feature correlation "
         "analysis is at the end.",
         "",

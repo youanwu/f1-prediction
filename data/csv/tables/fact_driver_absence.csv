@@ -1,0 +1,35 @@
+season,round,session_type,team_id,seat_id,driver_id,reason_code,reason_text,replacement_driver_id,substitution_id,source,ingested_at_utc
+2026,3,FP1,aston_martin,aston_martin-1,alonso,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,jak_crawford,S2026-R03-FP1-aston_martin-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,7,FP1,williams,williams-1,albon,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,,,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,7,FP1,mercedes,mercedes-2,antonelli,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,frederik_vesti,S2026-R07-FP1-mercedes-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,7,FP1,red_bull,red_bull-2,hadjar,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,ayumu_iwasa,S2026-R07-FP1-red_bull-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,7,FP1,ferrari,ferrari-2,hamilton,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,dino_beganovic,S2026-R07-FP1-ferrari-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,7,FP1,audi,audi-1,hulkenberg,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,paul_aron,S2026-R07-FP1-audi-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,7,FP1,mclaren,mclaren-1,norris,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,leonardo_fornaroli,S2026-R07-FP1-mclaren-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,7,FP1,cadillac,cadillac-1,perez,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,colton_herta,S2026-R07-FP1-cadillac-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,8,FP1,audi,audi-2,bortoleto,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,paul_aron,S2026-R08-FP1-audi-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,8,FP1,rb,rb-1,lawson,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,ayumu_iwasa,S2026-R08-FP1-rb-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,8,FP1,ferrari,ferrari-1,leclerc,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,dino_beganovic,S2026-R08-FP1-ferrari-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,8,FP1,haas,haas-1,ocon,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,ryo_hirakawa,S2026-R08-FP1-haas-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,8,FP1,williams,williams-2,sainz,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,luke_browning,S2026-R08-FP1-williams-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,8,FP1,aston_martin,aston_martin-2,stroll,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,jak_crawford,S2026-R08-FP1-aston_martin-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,10,FP1,aston_martin,aston_martin-1,alonso,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,jak_crawford,S2026-R10-FP1-aston_martin-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,11,FP1,mercedes,mercedes-2,antonelli,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,frederik_vesti,S2026-R11-FP1-mercedes-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,11,FP1,haas,haas-2,bearman,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,ryo_hirakawa,S2026-R11-FP1-haas-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,11,FP1,cadillac,cadillac-2,bottas,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,colton_herta,S2026-R11-FP1-cadillac-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,11,FP1,alpine,alpine-2,colapinto,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,paul_aron,S2026-R11-FP1-alpine-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,11,FP1,mclaren,mclaren-2,piastri,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,leonardo_fornaroli,S2026-R11-FP1-mclaren-2,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,12,ALL,red_bull,red_bull-2,hadjar,injury,Hadjar 因伤缺阵。,lawson,S2026-R12-red_bull-2,curated,2026-11-24 21:13:38.658000+00:00
+2026,12,ALL,rb,rb-1,lawson,promoted_to_cover,Lawson 上调 Red Bull 顶替 Hadjar，Racing Bulls 席位空出。,tsunoda,S2026-R12-rb-1,curated,2026-11-24 21:13:38.658000+00:00
+2026,13,ALL,red_bull,red_bull-2,hadjar,injury,Hadjar 因伤缺阵。,lawson,S2026-R12-red_bull-2,curated,2026-11-24 21:13:38.658000+00:00
+2026,13,ALL,rb,rb-1,lawson,promoted_to_cover,Lawson 上调 Red Bull 顶替 Hadjar，Racing Bulls 席位空出。,tsunoda,S2026-R12-rb-1,curated,2026-11-24 21:13:38.658000+00:00
+2026,13,FP1,williams,williams-1,albon,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,luke_browning,S2026-R13-FP1-williams-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,13,FP1,alpine,alpine-1,gasly,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,paul_aron,S2026-R13-FP1-alpine-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,13,FP1,red_bull,red_bull-1,max_verstappen,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,ayumu_iwasa,S2026-R13-FP1-red_bull-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,13,FP1,cadillac,cadillac-1,perez,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,colton_herta,S2026-R13-FP1-cadillac-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,14,ALL,red_bull,red_bull-2,hadjar,injury,Hadjar 因伤缺阵。,lawson,S2026-R12-red_bull-2,curated,2026-11-24 21:13:38.658000+00:00
+2026,14,ALL,rb,rb-1,lawson,promoted_to_cover,Lawson 上调 Red Bull 顶替 Hadjar，Racing Bulls 席位空出。,tsunoda,S2026-R12-rb-1,curated,2026-11-24 21:13:38.658000+00:00
+2026,18,FP1,cadillac,cadillac-1,perez,practice_rest,常规车手未参加该练习赛（让位给练习赛/储备车手）。,colton_herta,S2026-R18-FP1-cadillac-1,derived_practice,2026-11-24 21:13:38.658000+00:00
+2026,19,ALL,haas,haas-1,ocon,unclassified,常规车手不在该站参赛名单中，且没有人工代打记录。,,,derived,2026-11-24 21:13:38.658000+00:00
+2026,20,ALL,haas,haas-1,ocon,unclassified,常规车手不在该站参赛名单中，且没有人工代打记录。,,,derived,2026-11-24 21:13:38.658000+00:00
+2026,21,ALL,haas,haas-1,ocon,unclassified,常规车手不在该站参赛名单中，且没有人工代打记录。,,,derived,2026-11-24 21:13:38.658000+00:00

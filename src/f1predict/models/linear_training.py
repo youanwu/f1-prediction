@@ -105,7 +105,7 @@ def _target_metrics(part: pd.DataFrame, target: str) -> dict[str, float]:
 
 
 def run_training_study(config: Config, *, out_dir: Path | None = None) -> dict[str, Any]:
-    frame = pd.read_parquet(config.paths.root / "data" / "features" / "race_model_frame.parquet")
+    frame = pd.read_csv(config.paths.root / "data" / "features" / "race_model_frame.csv")
     train = _training(frame)
     out_dir = out_dir or (config.paths.reports / "model_linear_training")
     out_dir.mkdir(parents=True, exist_ok=True)

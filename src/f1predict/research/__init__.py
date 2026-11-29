@@ -1,1 +1,1 @@
-"""Configurable research pipeline."""
+"""Shared result types."""

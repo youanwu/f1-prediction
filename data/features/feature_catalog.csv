@@ -1,15 +1,15 @@
 name,level,availability,status,description,default_params,reason
 driver_form,driver,pre_race,implemented,Rolling classified finish position; a simple recent-form baseline.,"{'window_races': 5, 'half_life_races': 3.0, 'min_periods': 2, 'mode': 'decay'}",
 finish_grid_delta,driver,pre_race,implemented,Rolling mean of grid-to-finish position change; raw delta is biased by grid.,"{'window_races': 5, 'half_life_races': 3.0, 'min_periods': 2, 'mode': 'decay'}",
-fp_longrun_pace,driver,pre_qualifying,implemented,"Clean FP1/FP2/FP3 long-run pace, sample-size shrunk; only rounds with FP timing.","{'k': 5, 'session_weights': {'FP1': 0.5, 'FP2': 1.0, 'FP3': 0.5}, 'metric_type': 'practice_all'}",
+fp_longrun_pace,driver,pre_qualifying,implemented,Practice pace compared with the session median. Short runs get less weight.,"{'k': 5, 'session_weights': {'FP1': 0.5, 'FP2': 1.0, 'FP3': 0.5}, 'metric_type': 'practice_all'}",
 grid_position,driver,pre_race,implemented,Actual grid position after penalties; 0/pit-lane starts flagged separately.,{},
 quali_gap_pct,driver,pre_race,implemented,Qualifying lap as a percent gap to the round's qualifying median; comparable across circuits.,{},
 quali_pace,driver,pre_race,implemented,Best qualifying lap (seconds) and rank; available after qualifying.,{},
 quali_rank,driver,pre_race,implemented,Qualifying position before penalties.,{},
 teammate_quali_gap,driver,pre_race,implemented,Qualifying pace difference to teammate; controls part of the car effect.,{},
-teammate_race_pace_gap,driver,post_race,implemented,"Historical clean race-pace gap to teammate; post-race feature, used only for lagged history.","{'window_races': 5, 'half_life_races': 3.0, 'min_periods': 2, 'mode': 'decay'}",
+teammate_race_pace_gap,driver,pre_race,implemented,"Average gap in seconds to the driver's teammate, using only earlier races.","{'window_races': 5, 'half_life_races': 3.0, 'min_periods': 2, 'mode': 'decay'}",
 dnf_rate,team,pre_race,implemented,Rolling team DNF rate (all causes); small-sample event rate.,"{'window_races': 10, 'half_life_races': 6.0, 'min_periods': 2, 'mode': 'decay'}",
-pit_crew_median,team,pre_race,implemented,Rolling median stationary pit-stop time for the team.,"{'window_races': 5, 'half_life_races': 2.5, 'min_periods': 2, 'mode': 'decay'}",
+pit_crew_median,team,pre_race,implemented,"Team's median recorded pit-stop duration in earlier races, averaged over the window.","{'window_races': 5, 'half_life_races': 2.5, 'min_periods': 2, 'mode': 'decay'}",
 pit_outlier_rate,team,pre_race,implemented,Rolling share of pit stops over 120 seconds.,"{'window_races': 5, 'half_life_races': 2.5, 'min_periods': 2, 'mode': 'decay'}",
 team_avg_stops,team,pre_race,implemented,Rolling average number of valid pit stops; proxy for strategy aggressiveness.,"{'window_races': 5, 'half_life_races': 3.0, 'min_periods': 2, 'mode': 'decay'}",
 driver_mistake_rate,driver,pre_race,planned,Off-track/spin/penalty rate per race.,{},Needs incident coding; race-control text is noisy.

@@ -201,6 +201,8 @@ def run_training_study(config: Config, *, out_dir: Path | None = None) -> dict[s
     plt.close(fig)
 
     payload = {
+        "method": "Ordinary least squares with a median from the training data for each missing input.",
+        "random_seed": None,  # The fit and round splits are deterministic.
         "train_rounds": list(TRAIN_ROUNDS),
         "train_rows": int(len(train)),
         "selection_method": "leave-one-round-out CV inside R3-R16; no out-of-sample test",
@@ -236,7 +238,7 @@ def _report(payload: dict[str, Any], target_table: pd.DataFrame,
 
     selected = payload["selected_metrics"]
     equation = " + ".join(f"{payload['selected_coefficients'][f]:.3f} × {f}" for f in payload["selected_features"])
-    return f"""# Training-only linear model: target choice and feature ablation
+    return f"""# Predicting the finish with a linear model
 
 ## 1. Scope
 
@@ -249,9 +251,8 @@ This study uses **training data only**:
 
 The goal is to answer two questions before any final out-of-sample evaluation:
 
-1. Does predicting `grid_position - finish_position` (positions gained) reduce
-   the regression-to-the-mean compression?
-2. Which features actually help when removed one at a time?
+1. If I predict places gained, does the model make fewer guesses near the middle of the field?
+2. What happens to the error when I leave out one input?
 
 ## 2. Target choice
 
@@ -271,7 +272,7 @@ When grid is removed from the delta model, predictions become more spread out
 (std ratio closer to 1), but MAE gets worse and the compression slope is still
 below 1. The target change alone does not solve the problem.
 
-## 3. Feature ablation
+## 3. What happens if I leave out one input?
 
 Full model: `{', '.join(payload['candidate_features'])}`.
 
@@ -313,16 +314,15 @@ LORO metrics for the selected model:
   LORO MAE, so its value is not stable.
 - `dnf_rate` and `pit_crew_median` are noisy team-level features; their
   coefficients should not be read as causal.
-- The simpler model is not chosen because it is more "true"; it is chosen as a
-  defensible, interpretable training baseline.
+- The smaller model uses three inputs. The table above shows how it compares with all five.
 
 ## 6. Limitations
 
 - Training-only; no out-of-sample conclusion.
-- 253 rows; 14 rounds.
+- {payload['train_rows']} entries across rounds 3 to 16.
 - LORO is still internal validation, not a future-season test.
 - Linear/additive model; no interactions.
-- DNF/DNS rows are excluded from the finish target.
+- The finish score covers drivers with a classified result.
 - Coefficients are associations, not causal effects.
 - Compression remains: predictions are still narrower than actual results.
 

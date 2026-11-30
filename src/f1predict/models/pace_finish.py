@@ -120,8 +120,8 @@ def run_pace_finish_study(config: Config, *, out_dir: Path | None = None) -> dic
     abl.to_csv(out_dir / "pace_feature_ablation.csv", index=False)
 
     # Stage 2: finish conditional on actual/predicted pace.
-    # The fold-specific predicted pace for each validation row is already OOF
-    # from stage 1; stage-2 training uses only the other rounds' OOF predictions.
+    # Each pace estimate leaves its own race out. The other races can still
+    # include the one being checked by the finish model.
     finish_pred = finish.merge(
         stage1[["round", "code", "pred_pace"]], on=["round", "code"], how="left"
     )
@@ -174,13 +174,15 @@ def run_pace_finish_study(config: Config, *, out_dir: Path | None = None) -> dic
     ax.barh(abl.sort_values("mae", ascending=False)["model"],
             abl.sort_values("mae", ascending=False)["mae"], color="#4c78a8")
     ax.set_xlabel("LORO MAE (% pace gap)")
-    ax.set_title("2026 R3–R16: pace model feature ablation")
+    ax.set_title("Race pace error when I leave out one input")
     ax.grid(axis="x", alpha=0.2)
     fig.tight_layout()
     fig.savefig(out_dir / "pace_feature_ablation.png", bbox_inches="tight")
     plt.close(fig)
 
     payload = {
+        "method": "Ordinary least squares with a median from the training data for each missing input.",
+        "random_seed": None,  # Least squares and these round splits use no randomness.
         "scope": "R3-R16 only; LORO; no out-of-sample",
         "pace_rows": int(len(pace)),
         "finish_rows": int(len(finish)),
@@ -209,23 +211,19 @@ def _report(payload: dict[str, Any], abl: pd.DataFrame, stage2: pd.DataFrame,
         return "\n".join(lines)
 
     eq = " + ".join(f"{payload['pace_coefficients'][f]:.3f} × {f}" for f in payload["pace_features"])
-    return f"""# Race pace first, finish second
+    return f"""# Predicting race pace and finishing position
 
 ## 1. Scope
 
-Training-only study:
-
-- rounds R3–R16
-- {payload['pace_rows']} rows with a clean race-pace target
-- {payload['finish_rows']} rows with both race pace and classified finish
-- leave-one-round-out (LORO)
-- **no R17–R21 out-of-sample data**
+I checked rounds 3 to 16 one at a time, using the other 13 rounds to fit the model.
+There were {payload['pace_rows']} entries with a race pace and {payload['finish_rows']}
+with both a race pace and a classified finish. Some training races came after
+the race I was checking.
 
 ## 2. Stage 1: predict race pace
 
-Target: `race_pace_gap_pct` = clean race-lap median relative to the race median
-(negative is faster). This is a continuous target, so it avoids the bounded
-1–22 finish-position target.
+I compared each driver's median filtered race lap with the median for that race.
+A negative percentage means the driver was faster than the median.
 
 Pace model:
 
@@ -246,53 +244,28 @@ pace_gap = {payload['pace_intercept']:.3f} + {eq}
 | std(pred)/std(actual) | {payload['pace_metrics']['std_ratio']:.3f} |
 | compression slope | {payload['pace_metrics']['compression_slope']:.3f} |
 
-The compression is much smaller than in the finish model: the slope is close
-to 1 and the predicted spread is about 90% of the actual spread.
+MAE is the average size of the error. Here it is measured in percentage points.
 
-### Pace feature ablation
+### What happens if I leave out one input?
 
 {tbl(abl, ['model', 'n_features', 'mae', 'r2', 'spearman'])}
 
-`quali_gap_pct` is the essential current-week feature; removing it hurts a lot.
-The other features add smaller amounts.
+The table shows how the error changed each time I removed an input.
 
-## 3. Stage 2: finish conditional on pace
+## 3. Does knowing pace help predict the finish?
 
-Two versions are reported:
-
-1. **Conditional on actual race pace** — explanatory only; actual race pace is
-   not available before the race.
-2. **Two-stage with predicted pace** — the pre-race version; stage 1 predicts
-   pace, then stage 2 uses that prediction plus grid and reliability.
-
-Stage-2 predictors:
-
-- actual-pace version: `race_pace_gap_pct`, `grid_position`, `dnf_rate`
-- predicted version: `pred_pace`, `grid_position`, `dnf_rate`
-- direct baseline: `grid_position`, `driver_form`, `dnf_rate`
+I first tried predicting the finish from grid position, recent finishes, and the
+team's retirement rate. Then I used predicted pace in place of recent finishes.
+After the race I tried the same calculation with the measured pace. The MAE in
+this table is in finishing places.
 
 {tbl(stage2, ['model', 'mae', 'rmse', 'r2', 'spearman', 'std_ratio', 'compression_slope'])}
 
-## 4. Interpretation
+## 4. What I would check next
 
-- Race pace is a much better-behaved dependent variable than finish position:
-  its LORO slope is about 0.99, so predictions do not collapse to the middle.
-- Given actual race pace, finish MAE falls to about 2.28, but this is not a
-  pre-race model.
-- The two-stage predicted-pace model improves the direct finish model slightly
-  (2.49 vs 2.53 MAE) but does not eliminate finish compression. Grid and race
-  incidents still matter.
-- The gap between “actual pace conditional” and “predicted pace two-stage”
-  measures how much of the finish problem is pace-prediction error.
-
-## 5. Limitations
-
-- Training-only; no out-of-sample claim.
-- 300 pace rows and 253 finish rows; 14 rounds.
-- Race pace still contains fuel, traffic, tyre-age, and strategy effects.
-- Finish is ordinal; OLS is an approximation.
-- No safety-car timing, team orders, or full pit loss.
-- Coefficients are associations, not causal effects.
+The finish model learned from pace estimates that could already reflect the
+round I was checking. I would train both steps on earlier races, then predict
+the next one. Traffic, tyre age, and strategy can still affect the measured pace.
 
 ![Pace predictions](pace_actual_vs_predicted.png)
 

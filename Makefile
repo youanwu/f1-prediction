@@ -3,15 +3,16 @@ PY := python3
 ROOT := $(CURDIR)
 export PYTHONPATH := $(ROOT)/src
 
-.PHONY: help setup data targets eda model linear all clean
+.PHONY: help setup data feature features targets eda model linear all
 
 help:
 	@echo "make setup      install Python dependencies"
 	@echo "make data       download raw FastF1 race/qualifying CSVs"
-	@echo "make targets    regenerate the R1 target EDA"
-	@echo "make eda        regenerate the feature EDA report"
-	@echo "make model      run the pace + two-stage finish study"
-	@echo "make linear     run the training-only feature ablation"
+	@echo "make features   build the model inputs from saved lap summaries and results"
+	@echo "make targets    plot race pace and finishing position in Australia"
+	@echo "make eda        plot the inputs across the season"
+	@echo "make model      estimate race pace and finishing position"
+	@echo "make linear     check what happens when one input is left out"
 	@echo "make all        targets + eda + model"
 
 setup:
@@ -20,6 +21,11 @@ setup:
 
 data:
 	$(PY) scripts/fetch_data.py --rounds 1-21
+
+feature: features
+
+features:
+	$(PY) -m f1predict.features.build
 
 targets:
 	$(PY) scripts/run_target_eda.py

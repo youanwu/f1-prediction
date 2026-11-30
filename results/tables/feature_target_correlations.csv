@@ -1,9 +1,9 @@
 feature,target,n,rho
-fp_longrun_pace,finish_position,377,0.47776513188766556
-fp_longrun_pace,race_pace_gap_pct,445,0.4699364486271483
-fp_longrun_pace,positions_gained,377,0.06488042439221281
-fp_longrun_pace,podium,461,-0.3086925935097025
-fp_longrun_pace,dnf,461,0.16579076227050116
+fp_longrun_pace,finish_position,377,0.6140797832226574
+fp_longrun_pace,race_pace_gap_pct,445,0.6312936746956681
+fp_longrun_pace,positions_gained,377,0.07526059837584136
+fp_longrun_pace,podium,461,-0.37213948013882964
+fp_longrun_pace,dnf,461,0.17206942982834
 quali_pace,finish_position,373,0.169944668326725
 quali_pace,race_pace_gap_pct,438,0.08081937440563909
 quali_pace,positions_gained,373,0.022663992333969124

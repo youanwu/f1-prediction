@@ -13,6 +13,7 @@ help:
 	@echo "make eda        plot the inputs across the season"
 	@echo "make model      estimate race pace and finishing position"
 	@echo "make linear     check what happens when one input is left out"
+	@echo "make walk-forward  train only on earlier races"
 	@echo "make all        targets + eda + model"
 
 setup:
@@ -38,5 +39,8 @@ model:
 
 linear:
 	$(PY) scripts/run_model.py --study linear
+
+walk-forward:
+	$(PY) scripts/run_walk_forward.py
 
 all: targets eda model

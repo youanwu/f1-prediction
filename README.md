@@ -2,7 +2,7 @@
 
 I used 21 races from the 2026 Formula 1 season to see how much I could tell before the start. First I used practice times, qualifying times, and recent results to estimate each driver's race pace. Then I used that estimate and the starting grid to predict where the driver would finish.
 
-My first check covered 253 driver entries. Guessing that each driver would finish where they started was off by 2.87 places on average. My model was off by 2.49. Some of the races I trained on came after the race I was predicting, so I still need to try it on a new race.
+My first check covered 253 driver entries. Guessing that each driver would finish where they started was off by 2.87 places on average. My model was off by 2.47. Some of the races I trained on came after the race I was predicting, so I still need to try it on a new race.
 
 ## Run the project
 
@@ -15,7 +15,7 @@ make setup
 make all
 ```
 
-The race data and model inputs are included. `make all` draws the plots and runs the two-step model. To rebuild the inputs from the saved lap summaries, results, and pit stops, run `make features`. Run `make linear` to see what happens when you leave one input out of the finish model. You can also follow the analysis on GitHub. [Explore the race data](notebooks/01_feature_eda.ipynb) · [See how the models work](notebooks/02_model_analysis.ipynb)
+The race data and model inputs are included. `make all` draws the plots and runs the two-step model. To rebuild the inputs from the saved lap summaries, results, and pit stops, run `make features`. Run `make linear` to see what happens when you leave one input out of the finish model. `make walk-forward` repeats the finish comparison using only races before each test round. You can also follow the analysis on GitHub. [Explore the race data](notebooks/01_feature_eda.ipynb) · [See how the models work](notebooks/02_model_analysis.ipynb)
 
 ## What data did I use?
 
@@ -58,21 +58,21 @@ Each dot in the finish-position panel is one driver at one race. Drivers who qua
 
 In Australia, Kimi Antonelli's median lap was 83.02 seconds and George Russell's was 83.09. Russell still won, with Antonelli second. That small difference is one reason I looked at lap pace and finishing position separately.
 
-To estimate race pace, I used each driver's median lap after filtering out lap one, pit-in and pit-out laps, and laps containing a caution message. That last check can miss a race lap while a flag stays out. For practice laps, I could follow each warning until the track or sector was clear. In both cases I dropped laps more than 7% slower than the driver's best lap on the same set of tyres. Fuel load, traffic, and tyre age can still affect the laps that make it through.
+To estimate race pace, I used each driver's median lap after filtering out lap one, pit-in and pit-out laps, and laps containing a caution message. That last check can miss a race lap while a flag stays out. For practice laps, I could follow each warning until the track or sector was clear. In both cases I dropped laps more than 7% slower than the driver's best lap on the same set of tyres. I also dropped a one- or two-lap stint when its median was more than 10% slower than the session median. This removed a cluster of slow R5 values caused by short runs in the only practice session. Fuel load, traffic, and tyre age can still affect the laps that make it through.
 
 ## How did I predict race pace?
 
 I fitted a linear regression on rounds 3 to 16. It gives each input a weight. The weights are chosen to make the sum of squared errors as small as possible. Using the column names from the data, the fitted equation was
 
 ```text
-predicted race pace gap (%) = −0.567
-                            + 0.102 × fp_longrun_pace
-                            + 0.686 × quali_gap_pct
-                            + 0.107 × teammate_race_pace_gap
-                            + 0.073 × driver_form
+predicted race pace gap (%) = −0.496
+                            + 0.107 × fp_longrun_pace
+                            + 0.684 × quali_gap_pct
+                            + 0.103 × teammate_race_pace_gap
+                            + 0.070 × driver_form
 ```
 
-The answer is a percentage gap from the median race lap. For example, with the other inputs held fixed, qualifying 1 percentage point further behind adds about 0.69 percentage points to the predicted race pace gap.
+The answer is a percentage gap from the median race lap. For example, with the other inputs held fixed, qualifying 1 percentage point further behind adds about 0.68 percentage points to the predicted race pace gap.
 
 ![Actual and predicted race pace for drivers in rounds 3 to 16](results/figures/models/pace_actual_vs_predicted.png)
 
@@ -86,14 +86,34 @@ I compared the models on the same 253 entries from rounds 3 to 16. These drivers
 |---|---:|
 | Use the starting position | 2.87 |
 | Use the grid, recent finishes, and team retirement rate | 2.53 |
-| Predict pace first, then use it with the grid and team retirement rate | 2.49 |
+| Predict pace first, then use it with the grid and team retirement rate | 2.47 |
 | Repeat the last calculation with the driver's measured pace after the race | 2.28 |
 
-Adding predicted pace improved the average error by about 0.04 places over the direct finish model. For the last row I used the lap times the drivers actually set. I could only try that calculation after the race. [Model results](results/tables/finish_model_comparison.csv)
+Adding predicted pace improved the average error by about 0.06 places over the direct finish model. For the last row I used the lap times the drivers actually set. I could only try that calculation after the race. [Model results](results/tables/finish_model_comparison.csv)
+
+### A stricter check
+
+The leave-one-round-out numbers above still let the model learn from races that
+happened after the one being checked. I ran a stricter check from rounds 6 to
+16: for each round, I trained only on earlier rounds.
+
+On the 199 entries with both a finish and a pace estimate:
+
+| How I guessed the finish | Average error in places |
+|---|---:|
+| Use the starting position | 2.90 |
+| Use the grid, recent finishes, and team retirement rate | 2.61 |
+| Predict pace first, then use it with the grid and team retirement rate | 2.50 |
+| Repeat the last calculation with the driver's measured pace after the race | 2.30 |
+
+The direct finish model got worse when I removed the later races from training,
+which is expected. Predicted pace still helped a little: 2.50 against 2.61.
+Measured race pace did better still, but I can only use it after the race.
+[Walk-forward results](results/walk_forward/report.md)
 
 ## What would I try next?
 
-I would pick the inputs using earlier races, then predict the next race before looking at the result. In this first check, later rounds could help predict earlier ones. The finish model also learned from pace estimates made using some of the rounds I was checking.
+The walk-forward check above is closer to a real forecast because a race cannot learn from later races. It still uses only one season and rounds 6 to 16, so I would test it on a new race or a new season before trusting it.
 
 I would also count how many of the three podium drivers I picked and try predicting retirements. The finish-position score only tells me how close I got for drivers with a classified result and a pace estimate.
 

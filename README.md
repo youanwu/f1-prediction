@@ -60,12 +60,10 @@ From a brief search, we found the following free sources that provide reliable d
   compounds, stints, weather, and race-control messages.
 
 We use FastF1/Jolpica for the main race weekend tables and OpenF1 for practice
-and race-control details. The original collection used OpenF1's free tier, so
-the downloader paced requests and cached responses.
+and race-control details. 
 
-We store everything as CSV. The public app does not read a database: all
-notebooks and scripts start from the files in `data/csv/` and
-`data/features/`.
+We store everything as CSV. Structured data is stored in `data/csv/` and
+the constructed features are in `data/features/`.
 
 ### Files
 
@@ -75,9 +73,12 @@ data/csv/targets/r01/   R1 target table and clean race laps
 data/features/          driver-race feature matrix
 ```
 
-The snapshot is already included. `make data` downloads raw FastF1
-race/qualifying CSVs into `data/raw/` for inspection; it does not rebuild the
-processed snapshot. The analysis scripts use the included CSV files directly.
+The snapshot is already included. 
+
+If we want to reconstruct the data, we only need to run `make data`. It downloads raw FastF1
+race/qualifying CSVs into `data/raw/` for inspection. The following analysis scripts use the included CSV files directly.
+
+Our data pipeline:
 
 ```text
 FastF1/Jolpica + OpenF1
@@ -88,11 +89,11 @@ FastF1/Jolpica + OpenF1
 
 ### Data cleaning principles
 
-- natural keys rather than random IDs;
-- UTC timestamps and seconds;
+- use a combination of identifier as the keys. e.g. ``S2026-R03-FP1-aston_martin-1``
+- Races go around the world. So we use UTC timestamps and seconds;
 - explicit missingness; missing practice timing is not treated as a slow lap;
 - separate source and coverage fields;
-- no fabricated total race time for lapped cars.
+- no fabricated total race time for lapped cars. In other words, we ignore computing the total race time for lapped cars since they are not comparable.
 
 Race-pace cleaning removes lap 1, pit-in/out laps, yellow/SC/VSC/red-flag laps
 (safety car, virtual safety car, and red flag), and laps more than 7% slower
@@ -105,8 +106,7 @@ median is treated as a degenerate in/out/session-end lap.
 
 ### Main features
 
-We use eight features. The table gives the idea, the construction, and when
-the value becomes available.
+We explore eight features. The table gives the idea, the construction, and data availability time.
 
 | Feature | Intuition | Definition | Timing |
 |---|---|---|---|
@@ -122,9 +122,11 @@ the value becomes available.
 The timing column separates information available before qualifying
 (`pre-qualifying`) from information available after qualifying but before the
 race (`pre-race`). The teammate pace gap is lagged, so it only uses earlier
-races. All historical features use only races before the target round; exact
-window and half-life settings are in `configs/features.yaml`. “More weight on
-recent races” means older results fade out gradually, with a half-life measured
+races. All historical features use only races before the target round; 
+
+We try various window size and half life. Exact window and half-life settings are in `configs/features.yaml`. 
+
+“More weight on recent races” means older results fade out gradually, with a half-life measured
 in race weekends.
 
 ### Why normalization matters
@@ -145,6 +147,8 @@ quali_gap_pct = quali_lap / round_quali_median - 1
 A value of 0 means the lap equals the session median; 0.01 means it is 1%
 slower. This removes track-length and session-level pace effects. Raw
 `quali_pace` is kept for inspection but not used as a cross-circuit feature.
+
+** Note: we may want to consider normalizing these percentages further by taking into account the session variance in the future study. **
 
 ### Coverage
 
@@ -170,26 +174,22 @@ in the first two rounds, when there are no prior races to average over.
 ![fp_longrun_pace](results/figures/features/01_fp_longrun_pace.png)
 
 `fp_longrun_pace` is right-skewed: most laps sit near the session median, while
-a small tail is much slower. The R5 cluster is a sprint weekend with only FP1;
+a small tail is much slower. The seemly slow data comes from the sprint weekend in R5. The sprint weekend has only FP1;
 it is a session-structure effect, not eleven independent driver mistakes.
 
 ![quali_gap_pct](results/figures/features/03_quali_gap_pct.png)
 
 `quali_gap_pct` is centered near zero with a long right tail. The tail contains
-wet/dry qualifying transitions and damaged laps, which is why we keep outlier
-case studies instead of silently deleting them.
+wet/dry qualifying transitions and damaged laps. This is why we need to closely examine the data to see whether they are truly outliers instead of silently deleting them.
 
 ### Cleaning and renormalization rules
 
 1. Remove lap 1 and pit-in/out laps from pace features.
 2. Remove flag-affected laps.
-3. Apply a 107% stint filter.
+3. Apply a 107% stint filter (by FIA rule, if a driver can't make a lap within 107% of the fastest lap, they will be disqualified).
 4. Remove a single-lap stint only when it is far from the session median.
-5. Report sample size and coverage instead of forcing a hard five-lap gate.
 6. Use training-only medians for missing predictors.
 
-The five-lap gate was removed after it hid a driver with 30 FP2 laps but no
-single five-lap clean stint. Short stints are kept with lower weight.
 
 ---
 
@@ -272,6 +272,15 @@ We fit a small multiple linear regression. Ordinary least squares (OLS) picks
 the coefficients that minimise the sum of squared prediction errors.
 
 ```text
+pace_gape = a0 + a1 x fp_longrun_pace
+         + a2 × quali_gap_pct
+         + a3 × teammate_race_pace_gap
+         + a4 × driver_form
+```
+
+We then use ``linalg.lstsq`` in ``NumPy`` to obtain:
+
+```text
 pace_gap = -0.567
          + 0.098 × fp_longrun_pace
          + 0.687 × quali_gap_pct
@@ -298,9 +307,9 @@ collapse toward the middle.
 
 ![Pace predictions](results/figures/models/pace_actual_vs_predicted.png)
 
-### Feature ablation: pace
+### Leave-one-feature-out: pace
 
-Feature ablation removes one predictor, refits the model, and compares the
+Leave-one-feature-out removes one predictor, refits the model, and compares the
 error. A larger LORO MAE after removal means the feature was carrying useful
 information.
 
@@ -333,7 +342,7 @@ remove finish compression.
 
 ![Finish predictions](results/figures/models/finish_actual_vs_predicted.png)
 
-### Feature ablation: direct finish
+### Leave-one-feature-out: direct finish
 
 The compact model uses `grid_position`, `driver_form`, and `dnf_rate`; the full
 model adds `fp_longrun_pace` and `pit_crew_median`.
@@ -422,8 +431,3 @@ make model
 `make data` is optional. It downloads raw FastF1 race/qualifying CSV files for
 inspection; the processed CSV snapshot is already in the repository.
 
-## Data and code availability
-
-The included snapshot covers R1–R21 of the 2026 season. Raw HTTP caches are not
-included. Everything the notebooks and analysis scripts read is plain CSV; no
-database is required.

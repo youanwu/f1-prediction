@@ -20,6 +20,16 @@ class FeatureTimingTests(unittest.TestCase):
         self.assertAlmostEqual(pace.loc[(1, "albon"), "fp_longrun_pace"], 0.5)
         self.assertAlmostEqual(pace.loc[(2, "albon"), "fp_longrun_pace"], -1.0)
 
+    def test_slow_short_stint_is_dropped(self):
+        stints = pd.DataFrame({
+            "round": [1, 1], "driver_id": "albon", "session_type": ["FP2", "FP2"],
+            "clean_laps": [5, 2], "median_gap": [0.00, 0.33],
+        })
+        settings = {"k": 5, "session_weights": {"FP2": 1.0}}
+        pace = practice_pace(stints, settings)
+        self.assertEqual(pace.loc[(1, "albon"), "fp_clean_laps"], 5)
+        self.assertAlmostEqual(pace.loc[(1, "albon"), "fp_longrun_pace"], 0.0)
+
     def test_form_uses_only_earlier_results(self):
         races = pd.DataFrame({"driver_id": "albon", "round": [3, 1, 4, 2], "finish": [9, 5, 1, 7]})
         settings = {"window_races": 2, "min_periods": 2, "half_life_races": 1, "mode": "uniform"}

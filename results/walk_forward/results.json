@@ -1,0 +1,70 @@
+{
+  "test_rounds": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "n_finish": 199,
+  "n_pace": 199,
+  "metrics": [
+    {
+      "model": "Pace (walk-forward)",
+      "mae": 0.4129437156526717,
+      "rmse": 0.533489603222626,
+      "r2": 0.8247060901849906,
+      "spearman": 0.8915489917577133,
+      "std_ratio": 1.002058775380998,
+      "compression_slope": 0.9122523423057729,
+      "n": 199
+    },
+    {
+      "model": "Grid only",
+      "mae": 2.899497487437186,
+      "rmse": 4.306708568439166,
+      "r2": 0.340638437300825,
+      "spearman": 0.7430221813111952,
+      "std_ratio": 1.1225083321689668,
+      "compression_slope": 0.6516375398074992,
+      "n": 199
+    },
+    {
+      "model": "Direct finish",
+      "mae": 2.6068407483730707,
+      "rmse": 3.563478489224265,
+      "r2": 0.5485798499706099,
+      "spearman": 0.7555155478099469,
+      "std_ratio": 0.7656576366379346,
+      "compression_slope": 0.9723318655307237,
+      "n": 199
+    },
+    {
+      "model": "Two-stage predicted pace",
+      "mae": 2.4991968756921303,
+      "rmse": 3.3877294399707014,
+      "r2": 0.5920094591908679,
+      "spearman": 0.7786783913039391,
+      "std_ratio": 0.7419656563504275,
+      "compression_slope": 1.0402140394149597,
+      "n": 199
+    },
+    {
+      "model": "Conditional on actual pace",
+      "mae": 2.297495334221371,
+      "rmse": 3.200592444488245,
+      "r2": 0.6358390200612949,
+      "spearman": 0.8077208894111135,
+      "std_ratio": 0.7686620450185746,
+      "compression_slope": 1.0423624792722124,
+      "n": 199
+    }
+  ],
+  "note": "Train on rounds strictly before each test round; no future races."
+}

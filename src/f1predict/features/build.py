@@ -25,6 +25,12 @@ INPUTS = [
 def practice_pace(stints, settings):
     """Combine pre-race practice stint summaries into one pace gap and lap count per driver."""
     stints = stints.copy()
+    # A very short stint that is far off the session median is usually an
+    # out-lap, a test run, or a wet/dry transition. Drop it before weighting.
+    short_slow = stints["clean_laps"].le(2) & stints["median_gap"].gt(0.10)
+    stints = stints[~short_slow].copy()
+    if stints.empty:
+        return pd.DataFrame(columns=["fp_longrun_pace", "fp_clean_laps"])
     laps = stints["clean_laps"]
     # Short stints count less and their pace estimates stay closer to the session median.
     weight = laps / (laps + settings["k"])

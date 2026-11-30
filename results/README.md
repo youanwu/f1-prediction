@@ -1,21 +1,14 @@
 # Results
 
-## Figures
+The report uses the saved [plots](figures/) and [tables](tables/) in this folder.
 
-- `figures/features/` — feature coverage, distributions, target relationships,
-  and feature-to-feature correlations.
-- `figures/targets/` — R1 race-pace and finish-target EDA.
-- `figures/models/` — pace model, two-stage finish model, feature ablation, and
-  linear-model diagnostics.
+| What I checked | Where to look |
+|---|---|
+| How the drivers compared in Australia | [Race pace and finishing position](figures/targets/pace_vs_finish.png) |
+| Which inputs were available at each race | [Coverage by round](figures/features/feature_coverage.png) |
+| How closely each input followed the finishing order | [Rank correlations](tables/feature_target_correlations.csv) |
+| Unusual values and the races they came from | [Outliers](tables/outliers.csv) |
+| What happened when I left out one input | [Pace model](tables/pace_feature_ablation.csv) and [finish model](tables/feature_ablation.csv) |
+| How close the finish predictions were | [Average errors](tables/finish_model_comparison.csv) |
 
-## Tables
-
-- `tables/feature_summary.csv` — distribution summary for each feature.
-- `tables/feature_target_correlations.csv` — Spearman correlations.
-- `tables/feature_correlation_pairs.csv` — strongest feature pairs.
-- `tables/outliers.csv` — robust-z outlier context.
-- `tables/feature_coverage.csv`, `tables/target_coverage.csv` — coverage.
-- `tables/pace_coefficients.csv`, `tables/pace_feature_ablation.csv` — pace model.
-- `tables/finish_model_comparison.csv` — direct vs two-stage finish.
-- `tables/feature_ablation.csv`, `tables/selected_coefficients.csv` — compact
-  training-only linear model.
+Running `make all` writes new reports and plots under `targets/`, `feature_eda/`, and `pace_finish/` in this folder. Running `make linear` writes the finish-model comparison with different inputs under `linear_training/`.

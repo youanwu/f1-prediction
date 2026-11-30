@@ -12,7 +12,7 @@ from .base import FeatureSpec, register
 
 register(FeatureSpec(
     "fp_longrun_pace", "driver", "pre_qualifying", "implemented",
-    "Clean FP1/FP2/FP3 long-run pace, sample-size shrunk; only rounds with FP timing.",
+    "Practice pace compared with the session median. Short runs get less weight.",
     {"k": 5, "session_weights": {"FP1": 0.5, "FP2": 1.0, "FP3": 0.5}, "metric_type": "practice_all"},
 ))
 register(FeatureSpec(
@@ -42,7 +42,7 @@ register(FeatureSpec(
 ))
 register(FeatureSpec(
     "pit_crew_median", "team", "pre_race", "implemented",
-    "Rolling median stationary pit-stop time for the team.",
+    "Team's median recorded pit-stop duration in earlier races, averaged over the window.",
     {"window_races": 5, "half_life_races": 2.5, "min_periods": 2, "mode": "decay"},
 ))
 register(FeatureSpec(
@@ -66,8 +66,8 @@ register(FeatureSpec(
     {"window_races": 5, "half_life_races": 3.0, "min_periods": 2, "mode": "decay"},
 ))
 register(FeatureSpec(
-    "teammate_race_pace_gap", "driver", "post_race", "implemented",
-    "Historical clean race-pace gap to teammate; post-race feature, used only for lagged history.",
+    "teammate_race_pace_gap", "driver", "pre_race", "implemented",
+    "Average gap in seconds to the driver's teammate, using only earlier races.",
     {"window_races": 5, "half_life_races": 3.0, "min_periods": 2, "mode": "decay"},
 ))
 register(FeatureSpec(

@@ -1,5 +1,5 @@
-# Parameters for every implemented feature. Window is measured in race counts.
-# Change these values and rerun `make features`; the manifest records the hash.
+# window_races is how many earlier races to use. At half_life_races, a race gets half the weight.
+# After changing a setting, run `make features` to rebuild the model table.
 
 pit_crew_median:
   window_races: 5

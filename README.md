@@ -1,433 +1,99 @@
-# F1 2026 Race-Pace Prediction
+# Can practice and qualifying predict an F1 race?
 
-A modeling project for the 2026 Formula 1 season. The
-project studies a simple question:
+I used 21 races from the 2026 Formula 1 season to see how much I could tell before the start. First I used practice times, qualifying times, and recent results to estimate each driver's race pace. Then I used that estimate and the starting grid to predict where the driver would finish.
 
-> How much can pre-race information explain clean race pace, and how much does
-> that pace then explain finish position?
+My first check covered 253 driver entries. Guessing that each driver would finish where they started was off by 2.87 places on average. My model was off by 2.49. Some of the races I trained on came after the race I was predicting, so I still need to try it on a new race.
 
-We include python scripts for obtaining data, a 2026 data snapshot, feature
-construction and study, two notebooks, a small linear model, and preliminary result.
+## Run the project
 
----
-
-## 1. Project summary
-
-### Motivation
-
-A large amount of pre-race information: practice long runs,
-qualifying pace, grid position, recent form, pit-crew performance, and team
-reliability can be obtained from F1 races. A useful and intuitive prediction project should connect these inputs to a well-defined performance target.
-
-The project therefore separates:
-
-1. **data collection and cleaning**;
-2. **feature construction**;
-3. **target definition**;
-4. **exploratory analysis**;
-5. **a transparent baseline model**.
-
-### Scope and limitations
-
-- **Season:** 2026 only, Rounds 1–21 (as of Nov 25th, 2026).
-- **Data snapshot:** 105 complete sessions, 61,996 lap rows, 462 driver-race
-  feature rows (one row per driver per race).
-- **Modeling scope:** training-only analysis with leave-one-round-out
-  validation. Leave-one-round-out (LORO) holds out one race round at a time,
-  refits on the other thirteen, and scores the held-out round; LORO MAE is the
-  average absolute error over those held-out predictions. This is internal
-  validation on R3–R16, not an out-of-sample test on future races; here
-  “out-of-sample” means a later race round that was not used to fit or select
-  the model.
-- **Targets:** clean race pace, finish position, and grid-to-finish change.
-- **Not modeled:** full race simulation, safety-car timing, team orders, fuel
-  load, dirty air, and complete pit-lane loss.
-
-The project is intentionally small. It lays out basic framework for further work, not a
-finished race predictor.
-
----
-
-## 2. Data collection
-
-### Sources
-
-From a brief search, we found the following free sources that provide reliable data.
-
-- **FastF1 Ergast client / Jolpica** — race and qualifying classifications,
-  race/qualifying lap times, grid positions, and pit stops.
-- **OpenF1** — FP1/FP2/FP3 (free-practice sessions) timing, sectors, tyre
-  compounds, stints, weather, and race-control messages.
-
-We use FastF1/Jolpica for the main race weekend tables and OpenF1 for practice
-and race-control details. 
-
-We store everything as CSV. Structured data is stored in `data/csv/` and
-the constructed features are in `data/features/`.
-
-### Files
-
-```text
-data/csv/tables/        race, qualifying, lap, pit, stint and weather tables
-data/csv/targets/r01/   R1 target table and clean race laps
-data/features/          driver-race feature matrix
-```
-
-The snapshot is already included. 
-
-If we want to reconstruct the data, we only need to run `make data`. It downloads raw FastF1
-race/qualifying CSVs into `data/raw/` for inspection. The following analysis scripts use the included CSV files directly.
-
-Our data pipeline:
-
-```text
-FastF1/Jolpica + OpenF1
-  → CSV tables
-  → feature CSV
-  → notebooks and plots
-```
-
-### Data cleaning principles
-
-- use a combination of identifier as the keys. e.g. ``S2026-R03-FP1-aston_martin-1``
-- Races go around the world. So we use UTC timestamps and seconds;
-- explicit missingness; missing practice timing is not treated as a slow lap;
-- separate source and coverage fields;
-- no fabricated total race time for lapped cars. In other words, we ignore computing the total race time for lapped cars since they are not comparable.
-
-Race-pace cleaning removes lap 1, pit-in/out laps, yellow/SC/VSC/red-flag laps
-(safety car, virtual safety car, and red flag), and laps more than 7% slower
-than the fastest lap in the same stint. A one-lap stint far from the race
-median is treated as a degenerate in/out/session-end lap.
-
----
-
-## 3. Features: intuition, distributions, and renormalization
-
-### Main features
-
-We explore eight features. The table gives the idea, the construction, and data availability time.
-
-| Feature | Intuition | Definition | Timing |
-|---|---|---|---|
-| `fp_longrun_pace` | practice long-run pace on race fuel | Clean FP laps, turned into percent gaps to each session median; longer stints and FP2 count more. | pre-qualifying |
-| `quali_gap_pct` | one-lap pace relative to the field | Fastest lap from the Q session as a whole, as a percent gap to that round's median fastest Q lap. | pre-race |
-| `grid_position` | actual starting slot | Official grid after penalties; pit-lane starts are flagged separately. | pre-race |
-| `teammate_quali_gap` | qualifying gap to teammate | Own fastest Q lap minus the teammate's fastest Q lap, in seconds. | pre-race |
-| `driver_form` | recent finish form | Average of prior classified finishes, with more weight on recent races, over a 5-race window. | pre-race |
-| `dnf_rate` | team reliability | Team DNFs divided by team entries over the prior 10 races, with more weight on recent races. | pre-race |
-| `pit_crew_median` | pit-stop execution | Team's median time stopped in the pit box in each prior race, averaged over 5 races with more weight on recent ones. | pre-race |
-| `teammate_race_pace_gap` | historical pace gap to teammate | Own median clean race lap minus the teammate's average, over 5 races with more weight on recent ones. | lagged post-race |
-
-The timing column separates information available before qualifying
-(`pre-qualifying`) from information available after qualifying but before the
-race (`pre-race`). The teammate pace gap is lagged, so it only uses earlier
-races. All historical features use only races before the target round; 
-
-We try various window size and half life. Exact window and half-life settings are in `configs/features.yaml`. 
-
-“More weight on recent races” means older results fade out gradually, with a half-life measured
-in race weekends.
-
-### Why normalization matters
-
-Raw lap times are not comparable across circuits. A 90-second lap at one track
-can be fast; at another it can be slow. We therefore use:
-
-```text
-gap_l = lap_time / session_median - 1
-```
-
-and for qualifying:
-
-```text
-quali_gap_pct = quali_lap / round_quali_median - 1
-```
-
-A value of 0 means the lap equals the session median; 0.01 means it is 1%
-slower. This removes track-length and session-level pace effects. Raw
-`quali_pace` is kept for inspection but not used as a cross-circuit feature.
-
-** Note: we may want to consider normalizing these percentages further by taking into account the session variance in the future study. **
-
-### Coverage
-
-![Feature coverage](results/figures/features/feature_coverage.png)
-
-Coverage is the share of the 462 driver-race rows with a non-missing value.
-Current-week features are well covered. Rolling historical features are missing
-in the first two rounds, when there are no prior races to average over.
-
-| Feature group | Coverage |
-|---|---:|
-| `grid_position` | 100.0% |
-| `fp_longrun_pace` | 99.8% |
-| `quali_gap_pct` / `quali_rank` | 98.3% |
-| `teammate_quali_gap` | 96.5% |
-| `dnf_rate` | 90.5% |
-| `pit_crew_median` | 90.0% |
-| `driver_form` / `finish_grid_delta` | 85.1% |
-| `teammate_race_pace_gap` | 86.6% |
-
-### Distribution examples
-
-![fp_longrun_pace](results/figures/features/01_fp_longrun_pace.png)
-
-`fp_longrun_pace` is right-skewed: most laps sit near the session median, while
-a small tail is much slower. The seemly slow data comes from the sprint weekend in R5. The sprint weekend has only FP1;
-it is a session-structure effect, not eleven independent driver mistakes.
-
-![quali_gap_pct](results/figures/features/03_quali_gap_pct.png)
-
-`quali_gap_pct` is centered near zero with a long right tail. The tail contains
-wet/dry qualifying transitions and damaged laps. This is why we need to closely examine the data to see whether they are truly outliers instead of silently deleting them.
-
-### Cleaning and renormalization rules
-
-1. Remove lap 1 and pit-in/out laps from pace features.
-2. Remove flag-affected laps.
-3. Apply a 107% stint filter (by FIA rule, if a driver can't make a lap within 107% of the fastest lap, they will be disqualified).
-4. Remove a single-lap stint only when it is far from the session median.
-6. Use training-only medians for missing predictors.
-
-
----
-
-## 4. Targets and their implications
-
-“Clean race pace” means a median race lap after removing lap 1, pit stops, and
-flag-affected laps. It is a pace estimate, not an official classification. A
-“classified” finish is a driver who completed enough of the race distance to be
-ranked.
-
-| Target | Definition | What it answers | Main limitation |
-|---|---|---|---|
-| `race_pace_gap_pct` | clean race median relative to race median | How fast was the car in clean air? | fuel, traffic, tyre age |
-| `non_sc_mean_lap_s` | mean lap time on non-safety-car laps, including pit stops | What was the net lap cost? | mixes pace and pit loss |
-| `race_time_total` | official total race time | Who completed the race fastest? | lead-lap cars only |
-| `finish_position` | classified finish position | Who finished ahead? | grid, strategy, incidents |
-| `race_delta` | grid − finish | Who gained/lost positions? | biased by grid |
-
-We treat **race pace as the primary target** and finish position as a second
-stage. Finish is bounded 1–22 and contains grid, strategy, safety-car, and
-reliability effects. A model trained directly on finish naturally compresses
-predictions toward the middle.
-
-“Lead-lap cars only” means the winner and drivers still on the winner's lap.
-Lapped cars do not get a made-up total time.
-
-This gives two useful versions of the finish question:
-
-- **Conditional on actual race pace**, finish gives an explanatory upper bound.
-- **Conditional on predicted race pace**, finish is a genuine pre-race model.
-
----
-
-## 5. Correlations and scatter plots
-
-The three target figures below are from R1 only. They show the target
-definitions and relationships in one race; they are not a season-wide sample.
-
-### Race pace (R1)
-
-![R1 race pace strip](results/figures/targets/race_pace_strip.png)
-
-### Pace vs finish (R1)
-
-![R1 pace vs finish](results/figures/targets/pace_vs_finish.png)
-
-### Grid to finish (R1)
-
-![R1 grid to finish](results/figures/targets/grid_finish_delta.png)
-
-### Feature-to-feature correlation
-
-![Feature correlations](results/figures/features/feature_correlations.png)
-
-Spearman's ρ is a rank correlation: 1 means two orderings agree perfectly,
-0 means no monotonic relationship, and −1 means they reverse. Here `n` is the
-number of driver-race rows with both values.
-
-| Feature | ρ with finish | n |
-|---|---:|---:|
-| `quali_rank` | 0.801 | 373 |
-| `quali_gap_pct` | 0.780 | 373 |
-| `driver_form` | 0.737 | 325 |
-| `grid_position` | 0.734 | 378 |
-| `fp_longrun_pace` | 0.470 | 377 |
-| `dnf_rate` | 0.358 | 347 |
-| `pit_crew_median` | 0.264 | 345 |
-
-`quali_gap_pct`, `quali_rank`, and `grid_position` are highly correlated
-(about 0.92–0.97). They are different views of starting order, not independent
-causes. We avoid putting all of them in one model.
-
----
-
-## 6. Basic model and feature importance
-
-### Stage 1: race-pace model
-
-We fit a small multiple linear regression. Ordinary least squares (OLS) picks
-the coefficients that minimise the sum of squared prediction errors.
-
-```text
-pace_gape = a0 + a1 x fp_longrun_pace
-         + a2 × quali_gap_pct
-         + a3 × teammate_race_pace_gap
-         + a4 × driver_form
-```
-
-We then use ``linalg.lstsq`` in ``NumPy`` to obtain:
-
-```text
-pace_gap = -0.567
-         + 0.098 × fp_longrun_pace
-         + 0.687 × quali_gap_pct
-         + 0.104 × teammate_race_pace_gap
-         + 0.073 × driver_form
-```
-
-Training uses R3–R16; validation is leave-one-round-out. We do not use
-R17–R21 for fitting or selection.
-
-| Metric | Value |
-|---|---:|
-| MAE | 0.476 percentage points |
-| R² | 0.797 |
-| Spearman | 0.900 |
-| std(pred)/std(actual) | 0.898 |
-| compression slope | 0.994 |
-
-MAE is the average absolute error, and R² is the share of variance explained.
-The standard-deviation ratio compares the spread of predictions with the spread
-of actual values; a compression slope below 1 means predictions are narrower
-than reality. Here the slope is close to 1, so the pace predictions do not
-collapse toward the middle.
-
-![Pace predictions](results/figures/models/pace_actual_vs_predicted.png)
-
-### Leave-one-feature-out: pace
-
-Leave-one-feature-out removes one predictor, refits the model, and compares the
-error. A larger LORO MAE after removal means the feature was carrying useful
-information.
-
-| Model | LORO MAE |
-|---|---:|
-| full 4 | 0.476 |
-| without `fp_longrun_pace` | 0.477 |
-| without `teammate_race_pace_gap` | 0.480 |
-| without `driver_form` | 0.498 |
-| without `quali_gap_pct` | 0.712 |
-
-`quali_gap_pct` is the essential feature. The other variables add smaller
-increments, but they reflect current-week pace and historical form.
-
-### Stage 2: finish given pace
-
-The two-stage model first predicts pace, then feeds that prediction into a
-finish model. The “actual pace” row uses the realised race pace; it is an
-explanatory upper bound, not something available before the race.
-
-| Model | Predictors | LORO MAE | R² | compression slope |
-|---|---|---:|---:|---:|
-| Direct finish | grid, driver_form, dnf_rate | 2.532 | 0.587 | 0.979 |
-| Two-stage, predicted pace | predicted pace, grid, dnf_rate | **2.489** | 0.608 | 0.976 |
-| Conditional on actual pace | actual pace, grid, dnf_rate | **2.276** | 0.664 | 0.989 |
-
-The actual-pace model is explanatory, not pre-race. The predicted-pace model is
-the pre-race version. It improves the direct finish model a little but does not
-remove finish compression.
-
-![Finish predictions](results/figures/models/finish_actual_vs_predicted.png)
-
-### Leave-one-feature-out: direct finish
-
-The compact model uses `grid_position`, `driver_form`, and `dnf_rate`; the full
-model adds `fp_longrun_pace` and `pit_crew_median`.
-
-| Model | LORO MAE |
-|---|---:|
-| selected compact | 2.532 |
-| without `fp_longrun_pace` | 2.542 |
-| full 5 | 2.620 |
-| without `driver_form` | 2.729 |
-| without `grid_position` | 3.049 |
-
-Grid position and historical form are the robust finish features. Pit-stop and
-DNF rates are useful context but noisy at team level.
-
----
-
-## 7. Limitations and future work
-
-### Limitations
-
-- One season, 21 rounds; training-only LORO results.
-- No final out-of-sample test.
-- No fuel load, traffic, safety-car timing, team orders, or full pit loss.
-- Race pace still contains tyre-age and strategy effects.
-- Finish is ordinal (a ranking, not a continuous measurement); OLS is an
-  approximation.
-- Historical features are missing in the first two rounds.
-- Correlations are descriptive, not causal.
-
-### Future directions
-
-1. Add a proper time-based out-of-sample evaluation after freezing the model.
-2. Improve race-pace features with fuel correction, tyre degradation, and traffic.
-3. Add track-level pit loss, safety-car probability, and overtaking difficulty.
-4. Implement cause-specific DNF rates and a reliability model.
-5. Use an ordinal model for finish position.
-6. Build a two-stage model that carries the uncertainty of pace prediction into
-   the finish distribution.
-7. Separate car pace from driver skill using teammate contrasts.
-
----
-
-## Repository layout
-
-```text
-app/
-  README.md
-  Makefile
-  configs/
-    data.yaml
-    features.yaml
-  data/
-    csv/
-      tables/          # processed race tables
-      targets/r01/     # R1 target tables and clean laps
-    features/          # driver-race feature matrix
-  src/f1predict/       # feature, target and model code
-  scripts/
-    fetch_data.py
-    run_target_eda.py
-    run_feature_eda.py
-    run_model.py
-  notebooks/
-    01_feature_eda.ipynb
-    02_model_analysis.ipynb
-  results/
-    figures/
-    tables/
-```
-
-## Quick start
+From the folder that contains this README and the Makefile, run these commands in a terminal on macOS or Linux.
 
 ```bash
-cd app
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 make setup
-
-# static CSV snapshot is included
-make targets
-make eda
-make model
+make all
 ```
 
-`make data` is optional. It downloads raw FastF1 race/qualifying CSV files for
-inspection; the processed CSV snapshot is already in the repository.
+The race data and model inputs are included. `make all` draws the plots and runs the two-step model. To rebuild the inputs from the saved lap summaries, results, and pit stops, run `make features`. Run `make linear` to see what happens when you leave one input out of the finish model. You can also follow the analysis on GitHub. [Explore the race data](notebooks/01_feature_eda.ipynb) · [See how the models work](notebooks/02_model_analysis.ipynb)
+
+## What data did I use?
+
+The data covers rounds 1 to 21, through the Las Vegas Grand Prix. It includes 105 completed sessions and 61,996 recorded laps. The table I used for the model has 462 rows, one for each driver at each race.
+
+The race results, qualifying results, grids, and pit-stop times came from Jolpica through FastF1. OpenF1 supplied practice timing, tyre data, and race-control messages. `make data` is an optional FastF1 download of raw race and qualifying files. The analysis runs from the included CSVs. [FastF1](https://docs.fastf1.dev/) · [Jolpica](https://github.com/jolpica/jolpica-f1) · [OpenF1](https://openf1.org/) · [Data files](data/README.md)
+
+### What information did I use?
+
+The table has 13 possible inputs. These are the ones used in the pace model or the two finish models compared below.
+
+| Input | What I measured | When I know it |
+|---|---|---|
+| Practice pace (`fp_longrun_pace`) | How fast a driver lapped compared with the rest of that practice session. Longer runs and second practice count more. | After practice |
+| Qualifying gap (`quali_gap_pct`) | The driver's best qualifying lap compared with the middle of the field. | After qualifying |
+| Starting position (`grid_position`) | Where the driver starts after grid penalties. | Before the race |
+| Recent finishes (`driver_form`) | The driver's average classified finishing position over the previous five races, giving more weight to recent races. | Before the race |
+| Gap to teammate (`teammate_race_pace_gap`) | How many seconds faster or slower the driver was than their teammate on a typical race lap over the previous five races. | Before the race, using earlier races |
+| Team retirement rate (`dnf_rate`) | How often the team's cars failed to finish over the previous ten races, giving more weight to recent races. | Before the race |
+
+A lap of 90 seconds can be quick at one track and slow at another. I compared each driver's best qualifying lap with the median of the drivers' best laps at that track. The median is the middle value when the times are sorted.
+
+```text
+quali_gap_pct = 100 × (driver's best qualifying lap / median qualifying lap − 1)
+```
+
+For example, 90.9 seconds against a median of 90 seconds gives a gap of +1%. Negative numbers mean the driver was faster than the median. I left missing times blank. When fitting a model, I filled missing inputs with the median from its training races.
+
+## What did the data show?
+
+### Qualifying and finishing position
+
+![Qualifying gaps across 21 rounds, with plots of finishing position, race pace, and retirements](results/figures/features/03_quali_gap_pct.png)
+
+Each dot in the finish-position panel is one driver at one race. Drivers who qualified closer to the front usually finished closer to the front. I checked how often the two rankings agreed using Spearman's rank correlation. A value of 1 would mean exactly the same order. Qualifying gap and finish had a correlation of 0.78 across the 373 entries with both values.
+
+### A closer look at Australia
+
+![Each driver's median race pace and finishing position at the Australian Grand Prix](results/figures/targets/pace_vs_finish.png)
+
+In Australia, Kimi Antonelli's median lap was 83.02 seconds and George Russell's was 83.09. Russell still won, with Antonelli second. That small difference is one reason I looked at lap pace and finishing position separately.
+
+To estimate race pace, I used each driver's median lap after filtering out lap one, pit-in and pit-out laps, and laps containing a caution message. That last check can miss a race lap while a flag stays out. For practice laps, I could follow each warning until the track or sector was clear. In both cases I dropped laps more than 7% slower than the driver's best lap on the same set of tyres. Fuel load, traffic, and tyre age can still affect the laps that make it through.
+
+## How did I predict race pace?
+
+I fitted a linear regression on rounds 3 to 16. It gives each input a weight. The weights are chosen to make the sum of squared errors as small as possible. Using the column names from the data, the fitted equation was
+
+```text
+predicted race pace gap (%) = −0.567
+                            + 0.102 × fp_longrun_pace
+                            + 0.686 × quali_gap_pct
+                            + 0.107 × teammate_race_pace_gap
+                            + 0.073 × driver_form
+```
+
+The answer is a percentage gap from the median race lap. For example, with the other inputs held fixed, qualifying 1 percentage point further behind adds about 0.69 percentage points to the predicted race pace gap.
+
+![Actual and predicted race pace for drivers in rounds 3 to 16](results/figures/models/pace_actual_vs_predicted.png)
+
+I checked one round at a time, fitting the pace model on the other 13. A dot on the diagonal means the prediction matched the measured pace. Across 300 entries, the average error was 0.48 percentage points. When I left qualifying gap out, the error rose to 0.71. Leaving practice pace out changed the error by less than 0.01 percentage points.
+
+## How close were the finish predictions?
+
+I compared the models on the same 253 entries from rounds 3 to 16. These drivers had both a classified finish and a measured race pace. A guess of fifth for a driver who finished eighth is an error of three places.
+
+| How I guessed the finish | Average error in places |
+|---|---:|
+| Use the starting position | 2.87 |
+| Use the grid, recent finishes, and team retirement rate | 2.53 |
+| Predict pace first, then use it with the grid and team retirement rate | 2.49 |
+| Repeat the last calculation with the driver's measured pace after the race | 2.28 |
+
+Adding predicted pace improved the average error by about 0.04 places over the direct finish model. For the last row I used the lap times the drivers actually set. I could only try that calculation after the race. [Model results](results/tables/finish_model_comparison.csv)
+
+## What would I try next?
+
+I would pick the inputs using earlier races, then predict the next race before looking at the result. In this first check, later rounds could help predict earlier ones. The finish model also learned from pace estimates made using some of the rounds I was checking.
+
+I would also count how many of the three podium drivers I picked and try predicting retirements. The finish-position score only tells me how close I got for drivers with a classified result and a pace estimate.
 

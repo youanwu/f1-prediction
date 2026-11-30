@@ -454,10 +454,9 @@ def write_feature_eda(config: Config, *, out_dir: Path | None = None,
         "",
     ]
     tail = [
-        "## Feature-to-feature correlation",
+        "## Which inputs tell a similar story?",
         "",
-        "This is the final section on purpose: individual feature chapters are easier to read "
-        "before mixing all pairwise correlations together.",
+        "A value close to 1 means the two inputs usually rank drivers in the same order.",
         "",
         "![Feature correlations](figures/feature_correlations.png)",
         "",
@@ -465,20 +464,14 @@ def write_feature_eda(config: Config, *, out_dir: Path | None = None,
         "",
         _md_table(pairs.head(15), ["feature_a", "feature_b", "n", "rho"]),
         "",
-        "High correlations are expected: `grid_position` and `quali_pace` both measure the "
-        "starting order; `pit_crew_median` and `pit_outlier_rate` share the same team-stop sample. "
-        "For a model, this means feature importance can split credit unpredictably and coefficients "
-        "can change sign when a correlated feature is added or removed.",
+        "Qualifying rank and grid position are closely related because qualifying helps set the grid. "
+        "Penalties can change where a driver starts.",
         "",
-        "## Overall takeaways",
+        "## Reading the tables",
         "",
-        "- Feature availability is uneven: early-round rolling features are missing because there is no prior history.",
-        "- `finish_position` is the best-covered target; `race_pace_green` and `fp_longrun_pace` depend on OpenF1 enrichment.",
-        "- The grid/quali pair is highly correlated; do not interpret their separate importances as independent causal effects.",
-        "- Pit-stop features are team-level and stationary-only; they are not a complete pit-loss measure.",
-        "- Outlier cases are often explained by penalties, red flags, retirements, or wet sessions, not by pure pace.",
-        "",
-        "*Generated feature EDA. Check the data snapshot and target coverage before quoting a correlation.*",
+        "- A driver needs enough earlier races to have a recent average.",
+        "- Each correlation uses only entries with both values. The n column gives the count.",
+        "- The pit-stop input uses the team's recorded stop durations from earlier races.",
     ]
     report = "\n".join(header + chapters + tail) + "\n"
     (out_dir / "report.md").write_text(report, encoding="utf-8")

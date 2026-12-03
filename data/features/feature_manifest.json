@@ -32,6 +32,7 @@
     "grid_position",
     "pit_crew_median",
     "pit_outlier_rate",
+    "practice_race_gap",
     "quali_gap_pct",
     "quali_pace",
     "quali_rank",
@@ -117,6 +118,12 @@
       "min_periods": 2,
       "mode": "decay"
     },
+    "practice_race_gap": {
+      "window_races": 5,
+      "half_life_races": 3.0,
+      "min_periods": 2,
+      "mode": "decay"
+    },
     "fp_longrun_consistency": {},
     "fp_vs_quali": {},
     "fp_race_consistency": {},
@@ -137,5 +144,5 @@
     "driver_mistake_rate": {},
     "track_type_history": {}
   },
-  "params_hash": "1bfceff610aa9fed4ed6bc19aaa2de53c1f2f3c23eb116309026b3ad528b9548"
+  "params_hash": "5973647f6031ce8264703630c622e1652337c905514962d0b134431f79a91447"
 }

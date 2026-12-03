@@ -64,3 +64,8 @@ driver_form,race_pace_gap_pct,383,0.8118435464591126
 driver_form,positions_gained,325,0.14984470890694693
 driver_form,podium,393,-0.4580366149158504
 driver_form,dnf,393,0.22560959535485803
+practice_race_gap,finish_position,345,-0.752661112437787
+practice_race_gap,race_pace_gap_pct,406,-0.826025594775783
+practice_race_gap,positions_gained,345,-0.1389229082920595
+practice_race_gap,podium,416,0.47012652609526445
+practice_race_gap,dnf,416,-0.23848254593573787

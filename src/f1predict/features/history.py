@@ -45,6 +45,18 @@ def add_history(frame, settings):
     for output, value in [("finish_grid_delta", "positions_gained"), ("driver_form", "finish_position")]:
         frame[output] = earlier_average(frame, frame, ["driver_id"], value, settings[output])
 
+    # Team tendency to hide pace: practice gap minus race gap in earlier races.
+    # Positive means the team's practice pace looked slower than its race pace.
+    frame["practice_race_gap_round"] = frame["fp_longrun_pace"] - frame["race_pace_gap_pct"]
+    team_gap = (
+        frame.dropna(subset=["practice_race_gap_round"])
+        .groupby(["round", "team_id"], as_index=False)["practice_race_gap_round"]
+        .median()
+    )
+    frame["practice_race_gap"] = earlier_average(
+        frame, team_gap, ["team_id"], "practice_race_gap_round", settings["practice_race_gap"]
+    )
+
     # The race gap becomes an input at the next race where the driver is with the same team.
     pace = frame["race_pace_green"]
     teammates = frame.groupby(["round", "team_id"])["race_pace_green"]

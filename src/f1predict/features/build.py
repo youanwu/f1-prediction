@@ -19,6 +19,7 @@ INPUTS = [
     "grid_position", "quali_rank", "quali_pace", "quali_gap_pct", "teammate_quali_gap",
     "fp_longrun_pace", "fp_clean_laps", "pit_crew_median", "pit_outlier_rate",
     "finish_grid_delta", "dnf_rate", "team_avg_stops", "teammate_race_pace_gap", "driver_form",
+    "practice_race_gap",
 ]
 
 

@@ -75,6 +75,11 @@ register(FeatureSpec(
     "Rolling classified finish position; a simple recent-form baseline.",
     {"window_races": 5, "half_life_races": 3.0, "min_periods": 2, "mode": "decay"},
 ))
+register(FeatureSpec(
+    "practice_race_gap", "team", "pre_race", "implemented",
+    "Earlier team gap between practice and race long-run pace; positive means practice looked slower.",
+    {"window_races": 5, "half_life_races": 3.0, "min_periods": 2, "mode": "decay"},
+))
 
 # ---------------------------------------------------------------------------
 # Planned features: kept deliberately, not silently dropped

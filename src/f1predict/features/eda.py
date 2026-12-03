@@ -46,6 +46,7 @@ CASE_HINTS = {
     "fp_longrun_pace": "A sprint weekend with only FP1, short stints, traffic, and different fuel/compound can produce a non-representative practice pace; R5 is such a cluster.",
     "teammate_race_pace_gap": "A retirement, a pit-stop problem, or a small sample can dominate the gap.",
     "driver_form": "A single DNF or a wet race can move the rolling average; check the underlying races.",
+    "practice_race_gap": "A team's practice/race gap mixes fuel, tyres, traffic, track evolution and run plans; it also separates stronger and weaker teams, so it is not proof that a team is hiding pace.",
 }
 
 
@@ -332,8 +333,13 @@ def write_feature_eda(config: Config, *, out_dir: Path | None = None,
                         "after penalties; a uniform grid distribution does not make them global z outliers. "
                         "Always inspect the penalty context, not only the robust z score.", ""]
         if name == "fp_longrun_pace":
-            chapter += ["**Note:** R5 was a sprint weekend with only FP1. Its cluster of positive "
-                        "values is likely a session/fuel/run-plan effect, not 11 independent mistakes.", ""]
+            chapter += ["**Note:** A sprint weekend with only FP1 can give a less representative "
+                        "practice sample. Short, slow stints are downweighted or dropped before scoring.", ""]
+        if name == "practice_race_gap":
+            chapter += ["**Sign:** positive means the team's practice pace looked slower than its "
+                        "race pace in earlier rounds. Negative means practice looked faster. "
+                        "The feature is a team habit, not proof that a team is hiding pace; it also "
+                        "separates stronger and weaker teams.", ""]
         chapter += [
             f"**Coverage:** {cov['n']}/{cov['rows']} rows "
             f"({cov['coverage_pct']:.1f}%), {cov['rounds_with_data']}/{cov['rounds_total']} rounds "

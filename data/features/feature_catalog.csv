@@ -11,6 +11,7 @@ teammate_race_pace_gap,driver,pre_race,implemented,"Average gap in seconds to th
 dnf_rate,team,pre_race,implemented,Rolling team DNF rate (all causes); small-sample event rate.,"{'window_races': 10, 'half_life_races': 6.0, 'min_periods': 2, 'mode': 'decay'}",
 pit_crew_median,team,pre_race,implemented,"Team's median recorded pit-stop duration in earlier races, averaged over the window.","{'window_races': 5, 'half_life_races': 2.5, 'min_periods': 2, 'mode': 'decay'}",
 pit_outlier_rate,team,pre_race,implemented,Rolling share of pit stops over 120 seconds.,"{'window_races': 5, 'half_life_races': 2.5, 'min_periods': 2, 'mode': 'decay'}",
+practice_race_gap,team,pre_race,implemented,Earlier team gap between practice and race long-run pace; positive means practice looked slower.,"{'window_races': 5, 'half_life_races': 3.0, 'min_periods': 2, 'mode': 'decay'}",
 team_avg_stops,team,pre_race,implemented,Rolling average number of valid pit stops; proxy for strategy aggressiveness.,"{'window_races': 5, 'half_life_races': 3.0, 'min_periods': 2, 'mode': 'decay'}",
 driver_mistake_rate,driver,pre_race,planned,Off-track/spin/penalty rate per race.,{},Needs incident coding; race-control text is noisy.
 driver_race_pace_residual,driver,post_race,planned,Race pace above/below what the car/team baseline predicts.,{},"Needs a stable car-pace model; post-race feature, lag only."

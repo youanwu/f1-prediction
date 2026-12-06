@@ -37,14 +37,6 @@ The table has 14 possible inputs. These are the ones used in the pace model or t
 | Team retirement rate (`dnf_rate`) | How often the team's cars failed to finish over the previous ten races, giving more weight to recent races. | Before the race |
 | Practice-race gap (`practice_race_gap`) | How much slower the team's practice long-run pace looked than its race pace in earlier rounds. Positive means practice looked slower. | Before the race |
 
-Some teams may not show their full pace in practice. I added a team-level input for that. For each earlier race, I subtract the race pace gap from the practice gap:
-
-```text
-practice_race_gap = fp_longrun_pace − race_pace_gap_pct
-```
-
-A positive value means practice looked slower than the race; a negative value means practice looked faster. I take the median across the team's drivers in each earlier race, then a recency-weighted average of those races. It only uses earlier weekends. This is not proof of hiding pace: fuel, tyres, traffic, track evolution and different run plans can move the gap. In this dataset the value also separates stronger and weaker teams, so it may capture team strength as well as hiding pace.
-
 A lap of 90 seconds can be quick at one track and slow at another. I compared each driver's best qualifying lap with the median of the drivers' best laps at that track. The median is the middle value when the times are sorted.
 
 ```text
@@ -69,6 +61,53 @@ In Australia, Kimi Antonelli's median lap was 83.02 seconds and George Russell's
 
 To estimate race pace, I used each driver's median lap after filtering out lap one, pit-in and pit-out laps, and laps containing a caution message. That last check can miss a race lap while a flag stays out. For practice laps, I could follow each warning until the track or sector was clear. In both cases I dropped laps more than 7% slower than the driver's best lap on the same set of tyres. I also dropped a one- or two-lap stint when its median was more than 10% slower than the session median. This removed a cluster of slow R5 values caused by short runs in the only practice session. Fuel load, traffic, and tyre age can still affect the laps that make it through.
 
+## I wondered whether some teams deliberately held back during practice.
+
+### How I built the input
+
+Some teams may not show their full pace in practice. I wanted a number that described this habit, not just one practice session.
+
+For each earlier race, I compared the team's practice long-run pace with its race pace:
+
+```text
+practice_race_gap = fp_longrun_pace − race_pace_gap_pct
+```
+
+Both numbers are percentage gaps from the median lap. A positive value means practice looked slower than the race. A negative value means practice looked faster.
+
+For each team, I took the median across its drivers in that earlier race. Then I averaged those race values, giving more weight to recent races. A race only uses weekends before it, so the value is known before the race starts.
+
+### What the data showed
+
+The feature is filled for 416 of the 462 driver-race rows. It starts after a team has enough earlier races.
+
+![Practice-race gap, by team and against the targets](results/figures/features/14_practice_race_gap.png)
+
+The team averages were:
+
+| Team | Average practice-race gap |
+|---|---:|
+| Mercedes | +0.14 |
+| Ferrari | −0.06 |
+| McLaren | −0.18 |
+| Aston Martin | −2.87 |
+
+A positive number means the team often looked slower in practice than in the race. That is the pattern I was looking for.
+
+But this feature is not a clean measure of hiding pace. It also separates strong and weak teams. In this dataset it correlates with finish position at about −0.75 and with race pace at about −0.83. Fuel, tyres, traffic, track evolution, and different run plans can all move the gap. So I read it as a team habit, not as proof that a team was sandbagging.
+
+### Did it help the model?
+
+I added the feature to the race-pace model. Its fitted coefficient was about −0.32. The gain was small:
+
+| Check | Without the feature | With the feature |
+|---|---:|---:|
+| Pace LORO MAE | 0.478 | 0.475 |
+| Two-stage finish MAE | 2.474 | 2.466 |
+| Walk-forward two-stage MAE | 2.499 | 2.497 |
+
+The direct finish model did not change. The improvement is small, so I would not say the new feature solved the problem. I kept it because it has a clear story, it is available before the race, and it slightly improved the pace estimate.
+
 ## How did I predict race pace?
 
 I fitted a linear regression on rounds 3 to 16. It gives each input a weight. The weights are chosen to make the sum of squared errors as small as possible. Using the column names from the data, the fitted equation was
@@ -86,7 +125,7 @@ The answer is a percentage gap from the median race lap. For example, with the o
 
 ![Actual and predicted race pace for drivers in rounds 3 to 16](results/figures/models/pace_actual_vs_predicted.png)
 
-I checked one round at a time, fitting the pace model on the other 13. A dot on the diagonal means the prediction matched the measured pace. Across 300 entries, the average error was 0.48 percentage points. When I left qualifying gap out, the error rose to 0.63. Leaving practice pace out changed the error by less than 0.01 percentage points. Adding the practice-race gap lowered the error from 0.478 to 0.475; the gain is small, and the feature is team-level and noisy.
+I checked one round at a time, fitting the pace model on the other 13. A dot on the diagonal means the prediction matched the measured pace. Across 300 entries, the average error was 0.48 percentage points. When I left qualifying gap out, the error rose to 0.63. Leaving practice pace out changed the error by less than 0.01 percentage points.
 
 ## How close were the finish predictions?
 

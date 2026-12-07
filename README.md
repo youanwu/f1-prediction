@@ -1,116 +1,75 @@
 # Can practice and qualifying predict an F1 race?
 
-I used 21 races from the 2026 Formula 1 season to see how much I could tell before the start. First I used practice times, qualifying times, and recent results to estimate each driver's race pace. Then I used that estimate and the starting grid to predict where the driver would finish.
+My first guess was that each driver would finish where they started. Could I do better if I also looked at practice and qualifying? I tried this with the first 21 races of the 2026 season, up through Las Vegas.
 
-My first check covered 253 driver entries. Guessing that each driver would finish where they started was off by 2.87 places on average. My model was off by 2.47. Some of the races I trained on came after the race I was predicting, so I still need to try it on a new race.
+For rounds 6 to 16, I worked through the races in order. Before each race, I used that weekend's practice and qualifying results and what the model had learned from earlier races. Across 199 finish predictions, I was off by **2.50 places** on average. Guessing the starting position was off by **2.90 places** for the same drivers. [Race-by-race results](results/walk_forward/report.md)
 
-## Run the project
+## A closer look at Australia
 
-From the folder that contains this README and the Makefile, run these commands in a terminal on macOS or Linux.
+In Australia, Kimi Antonelli's median lap was 83.02 seconds and George Russell's was 83.09. Russell won, with Antonelli second. That got me interested in two questions. Could I tell how quick a driver would be on a typical race lap? And if I had a good guess for that, would it help me predict the finish?
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-make setup
-make all
-```
+![Drivers ranked by median lap time and by finishing position in Australia](results/figures/targets/pace_vs_finish.png)
 
-The race data and model inputs are included. `make all` draws the plots and runs the two-step model. To rebuild the inputs from the saved lap summaries, results, and pit stops, run `make features`. Run `make linear` to see what happens when you leave one input out of the finish model. `make walk-forward` repeats the finish comparison using only races before each test round. You can also follow the analysis on GitHub. [Explore the race data](notebooks/01_feature_eda.ipynb) · [See how the models work](notebooks/02_model_analysis.ipynb)
+To get a typical lap time, I left out the first lap and laps when a driver went into or came out of the pits. In practice I could follow a yellow flag or safety car until the sector or track was clear again. For race laps I used the time of each caution message. That can miss a later lap while the same flag is still out.
 
-## What data did I use?
+I also left out laps more than 7% slower than the driver's best lap on that set of tyres. For a run of just one or two laps, I dropped it if its median was over 10% slower than the session median. That took out several unusually slow runs from round 5, a sprint weekend with only one practice session. Fuel, traffic and tyre wear can still affect the laps I kept.
 
-The data covers rounds 1 to 21, through the Las Vegas Grand Prix. It includes 105 completed sessions and 61,996 recorded laps. The table I used for the model has 462 rows, one for each driver at each race.
+## What did I know before the start?
 
-The race results, qualifying results, grids, and pit-stop times came from Jolpica through FastF1. OpenF1 supplied practice timing, tyre data, and race-control messages. `make data` is an optional FastF1 download of raw race and qualifying files. The analysis runs from the included CSVs. [FastF1](https://docs.fastf1.dev/) · [Jolpica](https://github.com/jolpica/jolpica-f1) · [OpenF1](https://openf1.org/) · [Data files](data/README.md)
+I had 61,996 laps from 105 sessions. I put the results in a table with one row per driver per race, which gave me 462 entries. I got race and qualifying results, starting positions and pit stops from Jolpica through FastF1. Practice times, tyre information and race-control messages came from OpenF1. [FastF1](https://docs.fastf1.dev/) · [Jolpica](https://github.com/jolpica/jolpica-f1) · [OpenF1](https://openf1.org/) · [Data files](data/README.md)
 
-### What information did I use?
+My table has 14 possible inputs. I used these seven across the pace and finish models.
 
-The table has 14 possible inputs. These are the ones used in the pace model or the two finish models compared below.
-
-| Input | What I measured | When I know it |
+| Input | What I used | When I knew it |
 |---|---|---|
-| Practice pace (`fp_longrun_pace`) | How fast a driver lapped compared with the rest of that practice session. Longer runs and second practice count more. | After practice |
+| Practice pace (`fp_longrun_pace`) | How quick a driver was compared with the field in practice. Longer runs and second practice count more. | After practice |
 | Qualifying gap (`quali_gap_pct`) | The driver's best qualifying lap compared with the middle of the field. | After qualifying |
-| Starting position (`grid_position`) | Where the driver starts after grid penalties. | Before the race |
-| Recent finishes (`driver_form`) | The driver's average classified finishing position over the previous five races, giving more weight to recent races. | Before the race |
-| Gap to teammate (`teammate_race_pace_gap`) | How many seconds faster or slower the driver was than their teammate on a typical race lap over the previous five races. | Before the race, using earlier races |
-| Team retirement rate (`dnf_rate`) | How often the team's cars failed to finish over the previous ten races, giving more weight to recent races. | Before the race |
-| Practice-race gap (`practice_race_gap`) | How much slower the team's practice long-run pace looked than its race pace in earlier rounds. Positive means practice looked slower. | Before the race |
+| Starting position (`grid_position`) | The driver's spot on the grid after penalties. | Before the start |
+| Recent finishes (`driver_form`) | The driver's average classified finish over the past five races. | Before the weekend |
+| Gap to teammate (`teammate_race_pace_gap`) | How many seconds faster or slower the driver was than their teammate on a typical race lap over the past five races. | Before the weekend |
+| Team retirement rate (`dnf_rate`) | How often the team's cars failed to finish in the past ten races. | Before the weekend |
+| Practice-to-race gap (`practice_race_gap`) | How much the team's pace usually changed from practice to the race, relative to everyone else. | Before the weekend |
 
-A lap of 90 seconds can be quick at one track and slow at another. I compared each driver's best qualifying lap with the median of the drivers' best laps at that track. The median is the middle value when the times are sorted.
+I gave recent races more weight when using past results. If an input was missing, I filled it with the median from the races I used to train that model.
+
+### Comparing laps at different tracks
+
+A 90-second lap can be quick at one track and slow at another. For qualifying, I took each driver's best time and compared it with the median of those times. The median is the middle time when you put them in order.
 
 ```text
 quali_gap_pct = 100 × (driver's best qualifying lap / median qualifying lap − 1)
 ```
 
-For example, 90.9 seconds against a median of 90 seconds gives a gap of +1%. Negative numbers mean the driver was faster than the median. I left missing times blank. When fitting a model, I filled missing inputs with the median from its training races.
+If the median was 90 seconds, a 90.9-second lap was 1% slower. A negative gap means the driver beat the median.
 
-## What did the data show?
+![Qualifying gaps compared with finishing position, race pace and retirements](results/figures/features/03_quali_gap_pct.png)
 
-### Qualifying and finishing position
+Each dot in the finish-position plot is one driver at one race. Drivers with smaller qualifying gaps usually finished closer to the front. I used Spearman's rank correlation to check how closely the two rankings agreed. For the 373 entries with both values, I got 0.78. A value of 1 would mean the orders matched exactly. [Data notebook](notebooks/01_feature_eda.ipynb)
 
-![Qualifying gaps across 21 rounds, with plots of finishing position, race pace, and retirements](results/figures/features/03_quali_gap_pct.png)
+## Do teams look faster on race day?
 
-Each dot in the finish-position panel is one driver at one race. Drivers who qualified closer to the front usually finished closer to the front. I checked how often the two rankings agreed using Spearman's rank correlation. A value of 1 would mean exactly the same order. Qualifying gap and finish had a correlation of 0.78 across the 373 entries with both values.
-
-### A closer look at Australia
-
-![Each driver's median race pace and finishing position at the Australian Grand Prix](results/figures/targets/pace_vs_finish.png)
-
-In Australia, Kimi Antonelli's median lap was 83.02 seconds and George Russell's was 83.09. Russell still won, with Antonelli second. That small difference is one reason I looked at lap pace and finishing position separately.
-
-To estimate race pace, I used each driver's median lap after filtering out lap one, pit-in and pit-out laps, and laps containing a caution message. That last check can miss a race lap while a flag stays out. For practice laps, I could follow each warning until the track or sector was clear. In both cases I dropped laps more than 7% slower than the driver's best lap on the same set of tyres. I also dropped a one- or two-lap stint when its median was more than 10% slower than the session median. This removed a cluster of slow R5 values caused by short runs in the only practice session. Fuel load, traffic, and tyre age can still affect the laps that make it through.
-
-## I wondered whether some teams deliberately held back during practice.
-
-### How I built the input
-
-Some teams may not show their full pace in practice. I wanted a number that described this habit, not just one practice session.
-
-For each earlier race, I compared the team's practice long-run pace with its race pace:
+I wondered if some teams usually looked quicker against the rest of the field on race day than they did in practice. I worked out this difference for each driver at earlier weekends.
 
 ```text
-practice_race_gap = fp_longrun_pace − race_pace_gap_pct
+gap for that weekend = practice pace gap (%) − race pace gap (%)
 ```
 
-Both numbers are percentage gaps from the median lap. A positive value means practice looked slower than the race. A negative value means practice looked faster.
+A positive number means the driver looked slower relative to the field in practice. I took the median gap for the team's drivers that weekend, then averaged the team's values over the previous five races, giving more weight to recent ones. I had enough history to do this for 416 of the 462 entries.
 
-For each team, I took the median across its drivers in that earlier race. Then I averaged those race values, giving more weight to recent races. A race only uses weekends before it, so the value is known before the race starts.
+![How the gap between practice and race pace varied across driver entries](results/figures/features/14_practice_race_gap.png)
 
-### What the data showed
-
-The feature is filled for 416 of the 462 driver-race rows. It starts after a team has enough earlier races.
-
-![Practice-race gap, by team and against the targets](results/figures/features/14_practice_race_gap.png)
-
-The team averages were:
-
-| Team | Average practice-race gap |
+| Team | Average practice-to-race gap (percentage points) |
 |---|---:|
 | Mercedes | +0.14 |
 | Ferrari | −0.06 |
 | McLaren | −0.18 |
 | Aston Martin | −2.87 |
 
-A positive number means the team often looked slower in practice than in the race. That is the pattern I was looking for.
+Mercedes looked a little quicker relative to the field on race day. Aston Martin tended to look quicker in practice. I wondered if teams were holding something back, but tyres, fuel and traffic could also explain the difference. The gap also tracked how well a team was doing overall. Its rank correlation was −0.75 with finishing position and −0.83 with race pace.
 
-But this feature is not a clean measure of hiding pace. It also separates strong and weak teams. In this dataset it correlates with finish position at about −0.75 and with race pace at about −0.83. Fuel, tyres, traffic, track evolution, and different run plans can all move the gap. So I read it as a team habit, not as proof that a team was sandbagging.
+## My guess for race pace
 
-### Did it help the model?
-
-I added the feature to the race-pace model. Its fitted coefficient was about −0.32. The gain was small:
-
-| Check | Without the feature | With the feature |
-|---|---:|---:|
-| Pace LORO MAE | 0.478 | 0.475 |
-| Two-stage finish MAE | 2.474 | 2.466 |
-| Walk-forward two-stage MAE | 2.499 | 2.497 |
-
-The direct finish model did not change. The improvement is small, so I would not say the new feature solved the problem. I kept it because it has a clear story, it is available before the race, and it slightly improved the pace estimate.
-
-## How did I predict race pace?
-
-I fitted a linear regression on rounds 3 to 16. It gives each input a weight. The weights are chosen to make the sum of squared errors as small as possible. Using the column names from the data, the fitted equation was
+I used linear regression to find the five weights below from rounds 3 to 16. It picks the weights that make the sum of the squared errors as small as possible. A miss of two percentage points counts four times as much as a miss of one.
 
 ```text
 predicted race pace gap (%) = −0.549
@@ -121,48 +80,30 @@ predicted race pace gap (%) = −0.549
                             − 0.320 × practice_race_gap
 ```
 
-The answer is a percentage gap from the median race lap. For example, with the other inputs held fixed, qualifying 1 percentage point further behind adds about 0.58 percentage points to the predicted race pace gap.
+For example, if I give the model a qualifying gap that's 1 percentage point larger and keep the other inputs the same, it predicts a race pace gap about 0.58 points larger.
 
-![Actual and predicted race pace for drivers in rounds 3 to 16](results/figures/models/pace_actual_vs_predicted.png)
+![Predicted race pace compared with measured pace for rounds 3 to 16](results/figures/models/pace_actual_vs_predicted.png)
 
-I checked one round at a time, fitting the pace model on the other 13. A dot on the diagonal means the prediction matched the measured pace. Across 300 entries, the average error was 0.48 percentage points. When I left qualifying gap out, the error rose to 0.63. Leaving practice pace out changed the error by less than 0.01 percentage points.
+For this plot, I left out one race at a time and fitted the model on the other 13. A dot on the diagonal is an exact guess. Across 300 entries, my average error was 0.475 percentage points. Leaving out qualifying raised it to 0.626. Leaving out practice pace lowered it slightly, to 0.472.
 
-## How close were the finish predictions?
+## How close did I get to the finish?
 
-I compared the models on the same 253 entries from rounds 3 to 16. These drivers had both a classified finish and a measured race pace. A guess of fifth for a driver who finished eighth is an error of three places.
+I counted a guess of fifth for a driver who finished eighth as a miss of three places. I could score a driver if I had both a classified finish and a measured race pace.
 
-| How I guessed the finish | Average error in places |
-|---|---:|
-| Use the starting position | 2.87 |
-| Use the grid, recent finishes, and team retirement rate | 2.53 |
-| Predict pace first, then use it with the grid and team retirement rate | 2.47 |
-| Repeat the last calculation with the driver's measured pace after the race | 2.28 |
+The table gives the average miss in places. In the race-by-race check, I trained on earlier races only and made a guess for each round from 6 to 16. In my first attempt, I left one race out of rounds 3 to 16 and learned from the other 13. That sometimes let the model see a later race while guessing an earlier one.
 
-Adding predicted pace improved the average error by about 0.07 places over the direct finish model. For the last row I used the lap times the drivers actually set. I could only try that calculation after the race. [Model results](results/tables/finish_model_comparison.csv)
+| How I guessed the finish | Earlier races only (199 entries) | Leaving one race out (253 entries) |
+|---|---:|---:|
+| Guess the starting position | 2.90 | 2.87 |
+| Use the grid, recent finishes and team retirement rate | 2.61 | 2.53 |
+| Use predicted pace, the grid and team retirement rate | 2.50 | 2.47 |
+| Try the same calculation with the pace measured after the race | 2.30 | 2.28 |
 
-### A stricter check
+Using predicted pace saved about a tenth of a place over the guess using the grid, recent finishes and retirements when I went in race order. I tried the last row because I was curious how close I could get if I already knew the drivers' actual lap times. [Model notebook](notebooks/02_model_analysis.ipynb) · [Finish results](results/tables/finish_model_comparison.csv)
 
-The leave-one-round-out numbers above still let the model learn from races that
-happened after the one being checked. I ran a stricter check from rounds 6 to
-16: for each round, I trained only on earlier rounds.
+The team practice-to-race gap made a much smaller difference. Adding it lowered the pace error from 0.478 to 0.475 percentage points. The finish error went from 2.474 to 2.466 places when I left one race out, and from 2.499 to 2.497 when I went in race order.
 
-On the 199 entries with both a finish and a pace estimate:
+## What I'd try next
 
-| How I guessed the finish | Average error in places |
-|---|---:|
-| Use the starting position | 2.90 |
-| Use the grid, recent finishes, and team retirement rate | 2.61 |
-| Predict pace first, then use it with the grid and team retirement rate | 2.50 |
-| Repeat the last calculation with the driver's measured pace after the race | 2.30 |
-
-The direct finish model got worse when I removed the later races from training,
-which is expected. Predicted pace still helped a little: 2.50 against 2.61.
-Measured race pace did better still, but I can only use it after the race.
-[Walk-forward results](results/walk_forward/report.md)
-
-## What would I try next?
-
-The walk-forward check above is closer to a real forecast because a race cannot learn from later races. It still uses only one season and rounds 6 to 16, so I would test it on a new race or a new season before trusting it.
-
-I would also count how many of the three podium drivers I picked and try predicting retirements. The finish-position score only tells me how close I got for drivers with a classified result and a pace estimate.
+I'd like to write down my predictions before a new race starts and check them after the chequered flag. So far I've only checked one season. I'd also like to count how many of the three podium drivers I pick and try guessing who might retire. A finishing-position error leaves those questions open.
 

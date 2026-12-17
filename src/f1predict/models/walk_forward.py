@@ -7,13 +7,18 @@ import logging
 from pathlib import Path
 from typing import Any
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 import pandas as pd
 from scipy.stats import linregress, spearmanr
 from sklearn.metrics import mean_absolute_error, r2_score
 
 from ..config import Config
-from .pace_finish import PACE_FEATURES
+from .pace_finish import BASIC_PACE_FEATURES, PACE_FEATURES
 
 LOG = logging.getLogger("f1predict.models")
 
@@ -45,6 +50,7 @@ def _metrics(y: np.ndarray, pred: np.ndarray) -> dict[str, float]:
     err = y - pred
     return {
         "mae": float(mean_absolute_error(y, pred)),
+        "mean_error_pred_minus_actual": float(np.mean(pred - y)),
         "rmse": float(np.sqrt(np.mean(err ** 2))),
         "r2": float(r2_score(y, pred)),
         "spearman": float(spearmanr(y, pred).statistic),
@@ -54,75 +60,90 @@ def _metrics(y: np.ndarray, pred: np.ndarray) -> dict[str, float]:
     }
 
 
+def _plot_pace_distribution(race: pd.DataFrame, path: Path) -> None:
+    """Plot forecast and measured gaps for the same drivers in one race."""
+    values = race[["basic_pace", PACE_TARGET]]
+    lower = np.floor(values.min().min())
+    upper = max(lower + 1, np.ceil(values.max().max()))
+    edges = np.arange(lower, upper + 1)
+    fig, ax = plt.subplots(figsize=(7.2, 3.4), layout="constrained")
+    ax.hist([values["basic_pace"], values[PACE_TARGET]], bins=edges, rwidth=0.88,
+            color=["#23678a", "#d08132"], label=["Four-input prediction", "Measured in the race"])
+    ax.axvline(0, color="#444444", linestyle="--", linewidth=1)
+    ax.set(title=f"Round {int(race['round'].iloc[0])} race pace · {len(race)} drivers",
+           xlabel="Gap from the race reference lap (%)", ylabel="Number of drivers", xticks=edges)
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False, loc="upper left")
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
 def run_walk_forward(config: Config, *, out_dir: Path | None = None) -> dict[str, Any]:
     frame = pd.read_csv(config.paths.root / "data" / "features" / "race_model_frame.csv")
+    if "season" in frame:
+        frame = frame.loc[frame["season"].eq(config.season)].copy()
     out_dir = out_dir or (config.paths.reports / "walk_forward")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # One pace prediction per row, using only rounds before that row.
-    frame = frame.copy()
-    frame["pred_pace_walk"] = np.nan
-    for r in sorted(frame["round"].unique()):
-        train = frame[(frame["round"] < r) & frame[PACE_TARGET].notna()]
+    pace_models = {"basic_pace": BASIC_PACE_FEATURES, "pred_pace": PACE_FEATURES}
+    rounds = sorted(frame.loc[frame["round"] <= TEST_ROUNDS[-1], "round"].unique())
+    measured = frame.dropna(subset=[PACE_TARGET])
+    first_fits = {}
+    for column, features in pace_models.items():
+        frame[column] = np.nan
+        for r in rounds:
+            train = measured[measured["round"] < r]
+            if len(train) < 2:
+                continue
+            try:
+                beta, med = _fit(train, features, PACE_TARGET)
+            except ValueError:
+                continue  # Early rounds may have no past results for a whole input.
+            race = frame["round"] == r
+            frame.loc[race, column] = _predict(frame.loc[race], features, beta, med)
+            if r == TEST_ROUNDS[0]:
+                first_fits[column] = {"intercept": float(beta[0]), "weights": dict(zip(features, beta[1:]))}
+
+    # Compare both versions on the same entries, including when fitting the finish model.
+    paired = frame.dropna(subset=[FINISH_TARGET, PACE_TARGET, *pace_models])
+    finish_parts, pace_parts = [], []
+    for r in TEST_ROUNDS:
+        train = paired[paired["round"] < r]
+        race = paired[paired["round"] == r].copy()
+        if race.empty:
+            continue
+        pace_parts.append(race[["round", "code", PACE_TARGET, "pred_pace", "basic_pace"]])
         if len(train) < 2:
             continue
-        try:
-            beta, med = _fit(train, PACE_FEATURES, PACE_TARGET)
-        except ValueError:
-            continue
-        test = frame["round"].eq(r) & frame[PACE_TARGET].notna()
-        frame.loc[test, "pred_pace_walk"] = _predict(frame.loc[test], PACE_FEATURES, beta, med)
+        for column, features in [
+            ("direct", FINISH_DIRECT),
+            ("finish_from_basic_pace", ["basic_pace", "grid_position", "dnf_rate"]),
+            ("predicted_pace", FINISH_WITH_PACE),
+        ]:
+            beta, med = _fit(train, features, FINISH_TARGET)
+            race[column] = np.clip(_predict(race, features, beta, med), 1, 22)
+        # The measured-pace comparison uses a value that only becomes known after the race.
+        past = measured[(measured["round"] < r) & measured[FINISH_TARGET].notna()]
+        beta, med = _fit(past, FINISH_ACTUAL, FINISH_TARGET)
+        race["actual_pace"] = np.clip(_predict(race, FINISH_ACTUAL, beta, med), 1, 22)
+        race["grid_only"] = race["grid_position"].astype(float)
+        race["actual_finish"] = race[FINISH_TARGET]
+        finish_parts.append(race[["round", "code", "actual_finish", "grid_only", "direct",
+                                  "predicted_pace", "actual_pace", "finish_from_basic_pace"]])
 
-    rows = []
-    pace_parts = []
-    for r in TEST_ROUNDS:
-        train_pace = frame[(frame["round"] < r) & frame[PACE_TARGET].notna()]
-        test = frame[(frame["round"] == r) & frame[FINISH_TARGET].notna() & frame[PACE_TARGET].notna()].copy()
-        if train_pace.empty or test.empty:
-            continue
-        # Stage 1: fit on past rounds, predict the current round.
-        beta, med = _fit(train_pace, PACE_FEATURES, PACE_TARGET)
-        test["pred_pace"] = _predict(test, PACE_FEATURES, beta, med)
-        pace_parts.append(test[["round", "code", PACE_TARGET, "pred_pace"]].assign(
-            pred_pace=test["pred_pace"]
-        ))
-
-        # Stage 2 training uses past rows and only their walk-forward pace estimates.
-        train_finish = frame[
-            (frame["round"] < r) & frame[FINISH_TARGET].notna() & frame["pred_pace_walk"].notna()
-        ].copy()
-        train_finish = train_finish.rename(columns={"pred_pace_walk": "pred_pace"})
-        if len(train_finish) < 2:
-            continue
-        beta_d, med_d = _fit(train_finish, FINISH_DIRECT, FINISH_TARGET)
-        beta_p, med_p = _fit(train_finish, FINISH_WITH_PACE, FINISH_TARGET)
-        # Actual-pace model is explanatory and uses realised pace for the test row.
-        fit_actual = frame[(frame["round"] < r) & frame[FINISH_TARGET].notna()]
-        beta_a, med_a = _fit(fit_actual, FINISH_ACTUAL, FINISH_TARGET)
-
-        direct = _predict(test, FINISH_DIRECT, beta_d, med_d)
-        with_pace = _predict(test, FINISH_WITH_PACE, beta_p, med_p)
-        actual = _predict(test, FINISH_ACTUAL, beta_a, med_a)
-        for i, (_, row) in enumerate(test.iterrows()):
-            rows.append({
-                "round": int(row["round"]), "code": row["code"],
-                "actual_finish": float(row[FINISH_TARGET]),
-                "grid_only": float(row["grid_position"]),
-                "direct": float(np.clip(direct[i], 1, 22)),
-                "predicted_pace": float(np.clip(with_pace[i], 1, 22)),
-                "actual_pace": float(np.clip(actual[i], 1, 22)),
-            })
-
-    preds = pd.DataFrame(rows)
+    preds = pd.concat(finish_parts, ignore_index=True) if finish_parts else pd.DataFrame()
     preds.to_csv(out_dir / "predictions.csv", index=False)
     pace_pred = pd.concat(pace_parts, ignore_index=True) if pace_parts else pd.DataFrame()
     pace_pred.to_csv(out_dir / "pace_predictions.csv", index=False)
 
     metrics = []
-    if not pace_pred.empty:
-        p = pace_pred.dropna()
-        metrics.append({"model": "Pace (walk-forward)", **_metrics(p[PACE_TARGET].to_numpy(float), p["pred_pace"].to_numpy(float))})
+    if pace_parts:
+        _plot_pace_distribution(pace_parts[0], out_dir / "race_pace_distribution.png")
+        for col, name in [("basic_pace", "Pace (four inputs)"), ("pred_pace", "Pace (walk-forward)")]:
+            metrics.append({"model": name, **_metrics(pace_pred[PACE_TARGET].to_numpy(), pace_pred[col].to_numpy())})
     for col, name in [("grid_only", "Grid only"), ("direct", "Direct finish"),
+                      ("finish_from_basic_pace", "Finish from four-input pace"),
                       ("predicted_pace", "Two-stage predicted pace"),
                       ("actual_pace", "Conditional on actual pace")]:
         if not preds.empty:
@@ -132,6 +153,10 @@ def run_walk_forward(config: Config, *, out_dir: Path | None = None) -> dict[str
 
     payload = {
         "test_rounds": list(TEST_ROUNDS),
+        "pace_inputs": pace_models,
+        "first_test_round_fits": first_fits,
+        "method": "Ordinary least squares with an intercept (rcond=None). Missing inputs use training medians.",
+        "random_seed": None,  # The fits and round splits are deterministic.
         "n_finish": len(preds),
         "n_pace": len(pace_pred),
         "metrics": table.to_dict("records"),
@@ -150,21 +175,25 @@ def _report(payload: dict[str, Any], table: pd.DataFrame) -> str:
         "Each test round is predicted using only races before it. The pace prediction",
         "for a past race is also made only from races before that past race.",
         "",
-        f"Test rounds: R{payload['test_rounds'][0]}–R{payload['test_rounds'][-1]}.",
-        f"Finish predictions: {payload['n_finish']}; pace predictions: {payload['n_pace']}.",
+        f"Rounds {payload['test_rounds'][0]}–{payload['test_rounds'][-1]} gave "
+        f"{payload['n_finish']} finish predictions and {payload['n_pace']} pace predictions.",
         "",
-        "| Model | MAE | R² | Spearman | slope | n |",
-        "|---|---:|---:|---:|---:|---:|",
+        "The four-input pace model uses practice, qualifying, the driver's gap to their teammate, and recent finishes.",
+        "The five-input model adds the team's practice-to-race gap from earlier rounds.",
+        "Bias is the average predicted value minus the measured value. The slope fits measured values against predictions.",
+        "Pace errors are in percentage points and finish errors are in places.",
+        "",
+        "| Model | MAE | Bias | R² | Spearman | Slope | n |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
+    labels = {"Pace (walk-forward)": "Pace (five inputs)", "Two-stage predicted pace": "Finish from five-input pace"}
     for row in table.to_dict("records"):
+        label = labels.get(row["model"], row["model"])
         lines.append(
-            f"| {row['model']} | {row['mae']:.3f} | {row['r2']:.3f} | "
+            f"| {label} | {row['mae']:.3f} | {row['mean_error_pred_minus_actual']:+.3f} | {row['r2']:.3f} | "
             f"{row['spearman']:.3f} | {row['compression_slope']:.3f} | {row['n']} |"
         )
-    lines += [
-        "",
-        "This is a stricter check than leave-one-round-out: a race cannot learn from",
-        "later races. The numbers will usually be less optimistic.",
-        "",
-    ]
+    if payload["n_pace"]:
+        lines += ["", "![Pace gaps in the first scored race](race_pace_distribution.png)"]
+    lines.append("")
     return "\n".join(lines)

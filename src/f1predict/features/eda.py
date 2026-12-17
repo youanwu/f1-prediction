@@ -222,6 +222,23 @@ def _target_corr(frame: pd.DataFrame, name: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _plot_ferrari_gaps(entries: pd.DataFrame, path: Path) -> None:
+    """Plot Ferrari's post-race team medians beside the input known before each race."""
+    by_round = entries.groupby("round")[["practice_race_gap_round", "practice_race_gap"]].median()
+    fig, ax = plt.subplots(figsize=(7.2, 3.4), layout="constrained")
+    ax.axhline(0, color="#666666", linewidth=1, linestyle="--")
+    ax.scatter(by_round.index, by_round["practice_race_gap_round"], color="#b43e42",
+               label="Measured that weekend", zorder=3)
+    ax.plot(by_round.index, by_round["practice_race_gap"], color="#245f83", lw=2,
+            label="Average from earlier races")
+    ax.set(title="Ferrari's practice-to-race gap", xlabel="Race round",
+           ylabel="Practice minus race pace\n(percentage points)", xticks=by_round.index[::2])
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False, loc="lower left")
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
 def _corr_matrix(frame: pd.DataFrame, features: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     mat = pd.DataFrame(index=features, columns=features, dtype=float)
     nmat = pd.DataFrame(index=features, columns=features, dtype=int)
@@ -336,10 +353,14 @@ def write_feature_eda(config: Config, *, out_dir: Path | None = None,
             chapter += ["**Note:** A sprint weekend with only FP1 can give a less representative "
                         "practice sample. Short, slow stints are downweighted or dropped before scoring.", ""]
         if name == "practice_race_gap":
-            chapter += ["**Sign:** positive means the team's practice pace looked slower than its "
-                        "race pace in earlier rounds. Negative means practice looked faster. "
-                        "The feature is a team habit, not proof that a team is hiding pace; it also "
-                        "separates stronger and weaker teams.", ""]
+            chapter += ["A positive gap means the team looked slower relative to the field in practice. "
+                        "A negative gap means it looked faster. Only earlier weekends go into the "
+                        "average used for a prediction.", ""]
+            if {"team_id", "practice_race_gap_round"}.issubset(frame):
+                ferrari = frame[frame["team_id"] == "ferrari"]
+                if not ferrari.empty:
+                    _plot_ferrari_gaps(ferrari, out_dir / "figures/ferrari_practice_race_gap.png")
+                    chapter += ["![Ferrari's gap by round](figures/ferrari_practice_race_gap.png)", ""]
         chapter += [
             f"**Coverage:** {cov['n']}/{cov['rows']} rows "
             f"({cov['coverage_pct']:.1f}%), {cov['rounds_with_data']}/{cov['rounds_total']} rounds "

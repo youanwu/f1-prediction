@@ -12,12 +12,62 @@
     15,
     16
   ],
+  "pace_inputs": {
+    "basic_pace": [
+      "fp_longrun_pace",
+      "quali_gap_pct",
+      "teammate_race_pace_gap",
+      "driver_form"
+    ],
+    "pred_pace": [
+      "fp_longrun_pace",
+      "quali_gap_pct",
+      "teammate_race_pace_gap",
+      "driver_form",
+      "practice_race_gap"
+    ]
+  },
+  "first_test_round_fits": {
+    "basic_pace": {
+      "intercept": 0.28011958894068456,
+      "weights": {
+        "fp_longrun_pace": 0.4208638188211362,
+        "quali_gap_pct": 0.7442055194287412,
+        "teammate_race_pace_gap": 0.12052624633984592,
+        "driver_form": 0.012923249957180031
+      }
+    },
+    "pred_pace": {
+      "intercept": 0.3715648494235569,
+      "weights": {
+        "fp_longrun_pace": 0.4494411025254833,
+        "quali_gap_pct": 0.6570044492730522,
+        "teammate_race_pace_gap": 0.19986338992709238,
+        "driver_form": -0.02761854903563331,
+        "practice_race_gap": -0.3835411812470175
+      }
+    }
+  },
+  "method": "Ordinary least squares with an intercept (rcond=None). Missing inputs use training medians.",
+  "random_seed": null,
   "n_finish": 199,
   "n_pace": 199,
   "metrics": [
     {
+      "model": "Pace (four inputs)",
+      "mae": 0.4129437156526717,
+      "mean_error_pred_minus_actual": 0.07204698911290745,
+      "rmse": 0.533489603222626,
+      "r2": 0.8247060901849906,
+      "spearman": 0.8915489917577133,
+      "std_ratio": 1.002058775380998,
+      "compression_slope": 0.9122523423057729,
+      "n": 199
+    },
+    {
       "model": "Pace (walk-forward)",
       "mae": 0.4149948039637016,
+      "mean_error_pred_minus_actual": 0.09893620338821624,
       "rmse": 0.54106344974475,
       "r2": 0.8196935338103803,
       "spearman": 0.8926956344966515,
@@ -28,6 +78,7 @@
     {
       "model": "Grid only",
       "mae": 2.899497487437186,
+      "mean_error_pred_minus_actual": 1.0804020100502512,
       "rmse": 4.306708568439166,
       "r2": 0.340638437300825,
       "spearman": 0.7430221813111952,
@@ -38,6 +89,7 @@
     {
       "model": "Direct finish",
       "mae": 2.6068407483730707,
+      "mean_error_pred_minus_actual": -0.38289663451132133,
       "rmse": 3.563478489224265,
       "r2": 0.5485798499706099,
       "spearman": 0.7555155478099469,
@@ -46,8 +98,20 @@
       "n": 199
     },
     {
+      "model": "Finish from four-input pace",
+      "mae": 2.4991968756921303,
+      "mean_error_pred_minus_actual": -0.27965853607691904,
+      "rmse": 3.3877294399707014,
+      "r2": 0.5920094591908679,
+      "spearman": 0.7786783913039391,
+      "std_ratio": 0.7419656563504275,
+      "compression_slope": 1.0402140394149597,
+      "n": 199
+    },
+    {
       "model": "Two-stage predicted pace",
       "mae": 2.496763709070253,
+      "mean_error_pred_minus_actual": -0.29868046792133296,
       "rmse": 3.3786730651967343,
       "r2": 0.5941878955281354,
       "spearman": 0.7808963942574273,
@@ -58,6 +122,7 @@
     {
       "model": "Conditional on actual pace",
       "mae": 2.297495334221371,
+      "mean_error_pred_minus_actual": -0.37732526525453763,
       "rmse": 3.200592444488245,
       "r2": 0.6358390200612949,
       "spearman": 0.8077208894111135,

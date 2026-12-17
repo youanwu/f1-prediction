@@ -26,13 +26,13 @@ LOG = logging.getLogger("f1predict.models")
 
 TRAIN_ROUNDS = (3, 16)
 PACE_TARGET = "race_pace_gap_pct"
-PACE_FEATURES = [
+BASIC_PACE_FEATURES = [
     "fp_longrun_pace",          # current week
     "quali_gap_pct",            # current week
     "teammate_race_pace_gap",   # history: direct pace
     "driver_form",              # history: form
-    "practice_race_gap",        # history: team's practice-vs-race tendency
 ]
+PACE_FEATURES = [*BASIC_PACE_FEATURES, "practice_race_gap"]  # team gap from earlier races
 FINISH_FEATURES_ACTUAL = ["race_pace_gap_pct", "grid_position", "dnf_rate"]
 FINISH_FEATURES_PRED = ["pred_pace", "grid_position", "dnf_rate"]
 DIRECT_FINISH = ["grid_position", "driver_form", "dnf_rate"]
@@ -42,7 +42,7 @@ PACE_DROPS = {
     "without quali_gap_pct": [f for f in PACE_FEATURES if f != "quali_gap_pct"],
     "without teammate_race_pace_gap": [f for f in PACE_FEATURES if f != "teammate_race_pace_gap"],
     "without driver_form": [f for f in PACE_FEATURES if f != "driver_form"],
-    "without practice_race_gap": [f for f in PACE_FEATURES if f != "practice_race_gap"],
+    "without practice_race_gap": BASIC_PACE_FEATURES,
 }
 
 

@@ -1,73 +1,111 @@
 # Can practice and qualifying predict an F1 race?
 
-My first guess was that each driver would finish where they started. Could I do better if I also guessed how quick they would be on a typical race lap? I used the first 21 races of the 2026 season, up through Las Vegas, to try it.
+George Russell won in [Australia](results/figures/targets/pace_vs_finish.png), but Kimi Antonelli had the quicker median lap. He took 83.02 seconds to Russell's 83.09.
 
-## What am I trying to predict?
+Was Australia unusual? In **16 of the first 21 races of 2026**, the driver with the quickest median lap won. So I tried predicting lap pace first. Could I beat a simple guess that everyone finishes where they started?
 
-In Australia, Kimi Antonelli's median lap was 83.02 seconds and George Russell's was 83.09. Russell won. That small difference is why I looked at lap pace and finishing position separately. [Australia's race pace and finishing order](results/figures/targets/pace_vs_finish.png)
+## What exactly am I predicting?
 
-For each race, I find one **reference lap time**. I leave out lap one, laps going into or out of the pits, and laps containing a caution message. The median of the remaining timed laps from the whole field is my reference. For each driver's median, I also drop laps more than 7% slower than their best on that set of tyres and unusually slow one- or two-lap runs. [Lap data and cleaning rules](data/README.md)
+Before the start, I guess how far each driver's typical lap will be above or below the median lap time for the whole field. That's my **predicted race pace gap**. A guess of −1% means 1% quicker than that reference. After the race I can measure it.
 
 ```text
-measured race pace gap (%) = 100 × (driver's median filtered lap / race reference lap − 1)
+measured race pace gap (%) = 100 × (driver's median lap time / race reference time − 1)
 ```
 
-My **predicted race pace gap** is my guess for that number before the race starts. If I predict −1%, I expect the driver's typical lap to be 1% faster than the eventual race reference. Zero means the same pace as the reference. I only need the race lap times afterward to check my guess.
+For the reference, I pool everyone's timed laps and leave out lap one, pit entry and exit laps, and laps with a caution message. For each driver's median, I also [filter out unusually slow laps and runs](data/README.md).
 
-## Why I use percentages
+## Why turn seconds into percentages?
 
-A 90-second lap tells me very little until I know the track. In qualifying, I compare each driver's best lap with the median of all the drivers' best laps that weekend. A 90.9-second lap against a 90-second median and a 72.72-second lap against a 72-second median are both 1% slow. That gives the model something it can compare across tracks.
+Lance Stroll's last-place qualifying lap in Austria (70.363 seconds) was almost 34 seconds quicker than Antonelli's pole lap at Spa (104.361). Sorting by seconds would put Stroll way ahead.
 
-I do this in practice too, using each session's own median before combining the runs. That helps when the whole field slows down on a wet track. It still matters if one driver went out in the rain and another got a dry lap. Across 373 entries with both a qualifying time and a classified finish, the rank correlation between qualifying gap and finish was 0.78. A value of 1 would mean the orders matched exactly. [Qualifying plot](results/figures/features/03_quali_gap_pct.png)
+So I *normalized* each driver's best lap by comparing it with the median of everyone's best laps that weekend. Stroll was **4.62% slower** than the Austrian median. Antonelli was **1.76% quicker** than the Spa median.
 
-## My first model used four inputs
+Did that help? For 438 driver entries I compared the qualifying times with measured race pace gaps using [Spearman's rank correlation](results/tables/feature_target_correlations.csv). A score of 1 means the orders match exactly. I got **0.08 using seconds and 0.87 using percentages**. Within one weekend the order stays the same. The difference shows up when I mix tracks.
 
-By race morning I knew the driver's practice pace and qualifying gap, both in percent. For practice I gave more weight to longer runs and second practice. From the previous five races I also had the driver's lap-time gap to their teammate (seconds) and their average classified finish (places). I gave more weight to recent races.
+Each practice session gets its own reference too. That helps if rain slows everyone down. It can't fix one driver getting a dry lap while another gets a wet one.
 
-I started checking predictions at Monaco, round 6. I used linear regression to fit the weights on rounds 1–5. If an input was missing, I used its median from those earlier races. My equation for Monaco was
+## My first model
+
+For Monaco, round 6, I used linear regression on rounds 1–5 to [fit these four weights](results/walk_forward/results.json).
 
 ```text
 predicted race pace gap (%) = 0.280
-                            + 0.421 × fp_longrun_pace
-                            + 0.744 × quali_gap_pct
-                            + 0.121 × teammate_race_pace_gap
-                            + 0.013 × driver_form
+                            + 0.421 × practice gap (%)
+                            + 0.744 × qualifying gap (%)
+                            + 0.121 × gap to teammate (seconds per lap)
+                            + 0.013 × average finish (places)
 ```
 
-![Monaco race pace histogram comparing four-input predictions and measured percentage gaps for the same 16 drivers](results/walk_forward/race_pace_distribution.png)
+I gave longer practice runs and second practice (FP2) more weight. The last two inputs use the previous five races, with recent ones counting more. Missing inputs get the median from earlier races.
 
-The bars count the 16 Monaco drivers with both a measured pace and a classified finish. Seven were between 0% and 1% slower than the reference. I guessed four would be in that group. For Antonelli I guessed −2.42%. His median lap was 76.6335 seconds against a reference of 78.818, giving a measured gap of −2.77%. I missed by 0.35 percentage points.
+![Monaco pace gaps for 16 classified drivers. I predicted 11 would beat the reference time. Eight did.](results/walk_forward/race_pace_distribution.png)
 
-I refitted the weights using only earlier races each time, through round 16. Across 199 driver entries, my four-input model missed race pace by 0.413 percentage points on average. Using predicted pace, the starting grid and the team's past retirement rate to guess the finish gave an average miss of 2.50 places. Guessing the grid alone missed by 2.90.
+Of the 16 classified drivers, I correctly picked Antonelli and Lewis Hamilton as the two more than 2% quicker than the reference. For Antonelli I guessed −2.42%. His median of 76.6335 seconds against 78.818 gave **−2.77%**, a miss of 0.35 percentage points. I was too optimistic about the rest of the field. I expected 11 drivers to beat the reference. Eight did.
 
-## Does Ferrari really go “gogogo” on Friday and “nonono” on Sunday?
+I refitted before each race through round 16, always using earlier races. I scored 199 entries with both a measured pace and a classified finish. Rounds 17–21 only go into the season comparisons.
 
-There's an F1 meme that Ferrari looks quick in practice and loses that speed on race day. It made me wonder if other teams might be keeping some speed in reserve. I could check whether teams gained or lost pace relative to the field, and whether knowing their history helped my predictions.
+Guessing the starting grid missed the finish by **2.90 places** on average. A second regression using the grid and the team's past retirement rate missed by **2.70**. Adding predicted pace cut that to **2.50**.
 
-### What happened on track?
+For [podium picks](results/walk_forward/report.md#what-about-the-whole-grid), the grid still won. The first three starters took 21 of 33 podium spots. My picks got 20.
 
-For each driver I subtracted their measured race pace gap from their practice pace gap. I used all the available practice sessions, including Saturday practice when there was one. If a driver was 2% faster than the field reference in practice (−2%) and 1% faster in the race (−1%), the difference was **−1 percentage point**. That's the direction the Ferrari joke predicts. A positive difference means the driver looked quicker relative to the field on race day.
+## Is anyone sandbagging?
 
-I took the median across teammates to get one number per team per weekend. To make a pre-race input called `practice_race_gap`, I averaged the team's numbers from the previous five rounds. I needed at least two earlier weekends with data and gave recent ones more weight. The dots below show what happened that weekend. The line shows what I could have known before it.
+There's a joke online that Ferrari goes “gogogo” on Friday and “nonono” on Sunday. Does Ferrari usually fade, or could other teams be hiding their speed in practice?
 
-![Ferrari's measured practice-to-race gaps over 21 rounds and its average from earlier rounds](results/figures/features/ferrari_practice_race_gap.png)
+I calculated the change for each driver, then took the median across teammates. I used anyone with both times, even if they later retired.
 
-Ferrari looked quicker in practice on **10 of 21** weekends and quicker in the race on the other 11. Over the 19 rounds with enough history, Ferrari's pre-race gap averaged −0.06 percentage points, compared with +0.14 for Mercedes and −2.87 for Aston Martin. Tyre choice, fuel load and traffic could all move those numbers. Even the way I give short practice runs less weight can affect them. Lap times alone can't tell me whether anyone held back.
+```text
+weekend change (percentage points) = practice gap (%) − measured race gap (%)
+```
 
-### Did the team gap improve my predictions?
+At Monaco, Ferrari went from −2.72% in practice to −2.27% in the race. That's **−0.45 points**, just what the joke predicts. A positive change means a team looked quicker on race day.
 
-I added `practice_race_gap` as a fifth input and refitted all the weights. For Monaco, its weight was −0.384. A team that had usually gained an extra percentage point on race day got a prediction about 0.38 points quicker, with the other inputs held fixed.
+I only know that change **after** the race. My pre-race input, `practice_race_gap`, averages the team's changes from the [previous five rounds](results/figures/features/ferrari_practice_race_gap.png). I needed at least two earlier results and weighted recent ones more.
 
-I checked **calibration** on the same 199 entries, in the same race order. When my guesses were a point apart, how far apart were the measured gaps? I fitted a line with my predictions on the horizontal axis and measured gaps on the vertical axis. A slope of 1 means a one-point difference in predictions corresponds to a one-point difference on track, on average.
+### Who actually moved up?
 
-| Across rounds 6–16 | Four inputs | With the team gap |
+Ferrari looked quicker in practice 10 times and quicker in the race 11 times. Then I spotted something odd. **All 11 teams had a negative change at Monaco.** How could everyone lose ground?
+
+Practice and the race have different reference times. My practice formula also pulls short runs closer to the median. So I ranked teams by pace twice each weekend, using the same drivers both times. Ferrari was **first in both lists** at Monaco.
+
+![Practice-to-race changes and pace ranks for all 11 teams. Mercedes moved up 11 times and down twice. Aston Martin moved up zero times and down 17.](results/walk_forward/team_pace.png)
+
+The chart uses all practice sessions. McLaren has 20 weekends because neither car started in China.
+
+Since the joke says *Friday*, I tried just Friday practice on the 19 weekends with a Sunday race. Ferrari moved up five times, stayed put eight times and dropped six times. **Red Bull moved up 11 times and down three. Mercedes moved up nine times and down once.**
+
+The biggest jump was McLaren at Spa, from 11th in practice to fourth in race pace. I checked the timestamps. [Three timed laps](data/csv/tables/fact_laps.csv#L28412) in Lando Norris's last FP2 run all started **after the [chequered flag](data/csv/tables/fact_race_control.csv#L3932)**. Leaving out runs like that changed McLaren's practice rank to fifth. A seven-place jump shrank to one.
+
+I'd look at Mercedes and Red Bull again, but [these comparisons](results/walk_forward/team_weekends.csv) can't tell me whether anyone held back on purpose. Fuel loads and tyre choices could change the order too.
+
+### Did knowing a team's history help?
+
+I added `practice_race_gap` as a fifth input and refitted all the weights, keeping the original practice data and the same 199 entries. To check **calibration**, I fitted a line through measured gaps versus predictions. A slope of 1 means drivers I put a point apart really were a point apart on average.
+
+| Rounds 6–16 | Four inputs | With team history |
 |---|---:|---:|
 | Average size of a pace miss (percentage points) | 0.413 | 0.415 |
-| Average predicted gap minus measured gap (percentage points) | +0.072 | +0.099 |
+| Average prediction minus measured gap (percentage points) | +0.072 | +0.099 |
 | Calibration slope | 0.912 | 0.900 |
 | Average finish miss (places) | 2.499 | 2.497 |
 
-Both models guessed slightly too slow on average. Adding the team gap made that bias a little larger and moved the slope farther from 1. The finish error barely changed. For my next race prediction I'd stick with the four inputs and write down my guesses before the start. [Race-by-race results](results/walk_forward/report.md)
+Take the [42 entries](results/walk_forward/report.md#where-did-the-predictions-change) I thought would be more than 1% slow. I guessed +1.88% on average. They averaged +1.55% on track. Team history pushed my guess to +1.93%, even farther away.
 
-I used 61,996 laps from 105 sessions. The race and qualifying results came from Jolpica through FastF1. Practice times, tyre information and race-control messages came from OpenF1. [FastF1](https://docs.fastf1.dev/) · [Jolpica](https://github.com/jolpica/jolpica-f1) · [OpenF1](https://openf1.org/) · [Data notebook](notebooks/01_feature_eda.ipynb) · [Model notebook](notebooks/02_model_analysis.ipynb)
+Why didn't it help? The team gap lined up closely with my original predictions (rank correlation −0.88) but barely at all with [how far off I was in either direction](results/walk_forward/report.md#where-did-the-predictions-change) (−0.05). It mostly told me which cars I already thought were quick.
 
+**I'd keep the four inputs.** Both models guessed a bit too slow, and the fifth input made that worse. I even [reran both models without the late practice runs](results/walk_forward/report.md#what-if-i-leave-out-late-practice-runs). That changed my opinion of McLaren's weekend at Spa a lot more than it changed my predictions.
+
+## What I'd try next
+
+I chose the four-input model after seeing this season's results. I'd freeze it and write down my picks before each race next season. Can I still beat the grid by 0.40 places on average?
+
+- **Could tyres explain the Friday pattern?** I'd match Friday runs by length, tyre compound and tyre age. Would Mercedes and Red Bull still move up more often than Ferrari? Fuel loads would remain a guess.
+- **When should I pick fourth over third?** In 9 of 11 races my podium picks matched the grid. At Monaco I picked Leclerc over Hamilton. Hamilton finished second and Leclerc retired. I'd try predicting each head-to-head result and ranking drivers by wins against their rivals.
+- **How sure am I about the podium?** I'd use past pace errors to try out different finishing orders. If a driver makes the top three in 60% of my tries, do similar picks come through six times out of ten?
+- **Where do quick cars get stuck?** I'd check past races at each track. When a faster car starts behind, how often does it pass on track, get ahead in the pits or stay stuck? I'd check safety car laps separately.
+- **Can I see a breakdown coming?** My [retirement rule](results/walk_forward/report.md#what-about-the-whole-grid) caught just 3 of 50 retirements. A crash tells me little about the engine. I'd use race reports to separate crashes from breakdowns and see which problems repeat within a team.
+- **How much difference does the car make?** Liam Lawson went from RB to [Red Bull for three races](data/csv/tables/fact_session_results.csv#L731) and back. I'd compare his pace with both teammates, then look for more switches since three races is a tiny sample.
+
+---
+
+I used [61,996 laps from 105 sessions](data/README.md) through Las Vegas. Results came from Jolpica through FastF1, and practice times, tyre data and race-control messages came from OpenF1. Run `make report` to rebuild the model comparison and team chart.

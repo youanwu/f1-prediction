@@ -14,7 +14,7 @@ from f1predict.models.walk_forward import run_walk_forward  # noqa: E402
 
 def main() -> None:
     cfg = Config.load(ROOT / "configs" / "data.yaml", season=2026, root=ROOT)
-    info = run_walk_forward(cfg, out_dir=ROOT / "results" / "walk_forward")
+    info = run_walk_forward(cfg, out_dir=ROOT / "results" / "walk_forward", check_practice=True)
     print("Walk-forward results:")
     for row in info["metrics"]:
         print(f"  {row['model']}: MAE {row['mae']:.3f} (n={row['n']})")

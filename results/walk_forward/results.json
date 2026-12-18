@@ -27,6 +27,68 @@
       "practice_race_gap"
     ]
   },
+  "pre_race_finish_inputs": {
+    "no_pace": [
+      "grid_position",
+      "dnf_rate"
+    ],
+    "direct": [
+      "grid_position",
+      "driver_form",
+      "dnf_rate"
+    ],
+    "finish_from_basic_pace": [
+      "basic_pace",
+      "grid_position",
+      "dnf_rate"
+    ],
+    "predicted_pace": [
+      "pred_pace",
+      "grid_position",
+      "dnf_rate"
+    ]
+  },
+  "finish_limits": [
+    1,
+    22
+  ],
+  "full_grid": {
+    "entries": 242,
+    "podium_places": 33,
+    "podium_hits": {
+      "grid_only": 21,
+      "no_pace": 21,
+      "direct": 21,
+      "finish_from_basic_pace": 20,
+      "predicted_pace": 19
+    },
+    "dnf_rate_threshold": 0.5,
+    "flagged": 10,
+    "dnfs_caught": 3,
+    "dnfs": 50
+  },
+  "without_late_practice_runs": {
+    "basic_pace": {
+      "mae": 0.4108442803642093,
+      "mean_error_pred_minus_actual": 0.06697448076422083,
+      "rmse": 0.5330774255202333,
+      "r2": 0.8249768520865078,
+      "spearman": 0.8907426872022448,
+      "std_ratio": 1.0027010769430924,
+      "compression_slope": 0.9116430135172914,
+      "n": 199
+    },
+    "pred_pace": {
+      "mae": 0.4124996972925044,
+      "mean_error_pred_minus_actual": 0.09524422069657627,
+      "rmse": 0.540623804677256,
+      "r2": 0.8199864334415817,
+      "spearman": 0.8916837565417718,
+      "std_ratio": 1.015838569427003,
+      "compression_slope": 0.9000151211252917,
+      "n": 199
+    }
+  },
   "first_test_round_fits": {
     "basic_pace": {
       "intercept": 0.28011958894068456,
@@ -84,6 +146,17 @@
       "spearman": 0.7430221813111952,
       "std_ratio": 1.1225083321689668,
       "compression_slope": 0.6516375398074992,
+      "n": 199
+    },
+    {
+      "model": "Grid + retirement rate",
+      "mae": 2.700141501979187,
+      "mean_error_pred_minus_actual": -0.3908797808768517,
+      "rmse": 3.6685706045204,
+      "r2": 0.5215611681533733,
+      "spearman": 0.7421084099845294,
+      "std_ratio": 0.748013255871358,
+      "compression_slope": 0.9709295923303886,
       "n": 199
     },
     {

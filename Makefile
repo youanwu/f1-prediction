@@ -3,7 +3,7 @@ PY := python3
 ROOT := $(CURDIR)
 export PYTHONPATH := $(ROOT)/src
 
-.PHONY: help setup data feature features targets eda model linear all
+.PHONY: help setup data feature features targets eda model linear walk-forward report all
 
 help:
 	@echo "make setup      install Python dependencies"
@@ -14,6 +14,7 @@ help:
 	@echo "make model      estimate race pace and finishing position"
 	@echo "make linear     check what happens when one input is left out"
 	@echo "make walk-forward  train only on earlier races"
+	@echo "make report     rebuild the README's forecasts and team comparisons"
 	@echo "make all        targets + eda + model"
 
 setup:
@@ -42,5 +43,7 @@ linear:
 
 walk-forward:
 	$(PY) scripts/run_walk_forward.py
+
+report: walk-forward
 
 all: targets eda model

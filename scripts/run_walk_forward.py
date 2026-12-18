@@ -15,7 +15,10 @@ from f1predict.models.walk_forward import run_walk_forward  # noqa: E402
 def main() -> None:
     cfg = Config.load(ROOT / "configs" / "data.yaml", season=2026, root=ROOT)
     info = run_walk_forward(cfg, out_dir=ROOT / "results" / "walk_forward", check_practice=True)
-    print("Walk-forward results:")
+    print("Race pace for all drivers with timed laps")
+    for name, scores in info["pace_study"].items():
+        print(f"  {name}: MAE {scores['mae']:.4f} (n={scores['n']})")
+    print("Separate comparison for the finish models")
     for row in info["metrics"]:
         print(f"  {row['model']}: MAE {row['mae']:.3f} (n={row['n']})")
 

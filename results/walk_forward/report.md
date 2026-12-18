@@ -1,4 +1,7 @@
-# Walk-forward check
+# Walk-forward check for the finish models
+
+The README's [pace study](pace_study.json) scores every measurable pace from round 6 onward,
+including retirements. The separate comparison below keeps the original finish sample and practice inputs.
 
 I trained on earlier rounds only. For example, when the finish model learned from my Monaco pace guesses,
 those guesses had been made using rounds 1–5. [Weights and settings](results.json)
@@ -64,7 +67,7 @@ Each miss is an average absolute pace error in percentage points. Bias keeps the
 I dropped a run only if every timed lap outside the pits started at or after the chequered flag.
 I kept runs when the end time was missing. I recalculated practice pace and each team's history,
 then refitted both pace models in the same order on the same rounds. The main results use the original runs.
-[Team rankings and Friday comparison](team_weekends.csv) · [Team chart](team_pace.png)
+[All-session rankings and long runs](team_weekends.csv) · [Long-run team chart](team_pace.png)
 
 | Pace model | Entries | Average miss (points) | Bias (points) | Slope |
 |---|---:|---:|---:|---:|

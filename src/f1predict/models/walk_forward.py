@@ -18,8 +18,9 @@ from scipy.stats import linregress, spearmanr
 from sklearn.metrics import mean_absolute_error, r2_score
 
 from ..config import Config
-from ..features.practice_study import write_practice_study
+from ..features.practice_study import LONG_RUN_MINIMUM, write_practice_study
 from .pace_finish import BASIC_PACE_FEATURES, PACE_FEATURES
+from .pace_plots import plot_fitted_inputs, plot_normalization
 
 LOG = logging.getLogger("f1predict.models")
 
@@ -69,7 +70,7 @@ def _metrics(y: np.ndarray, pred: np.ndarray) -> dict[str, float]:
     }
 
 
-def _plot_pace_distribution(race: pd.DataFrame, path: Path) -> None:
+def _plot_pace_distribution(race: pd.DataFrame, path: Path, population: str = "classified drivers") -> None:
     """Plot forecast and measured gaps for the same drivers in one race."""
     values = race[["basic_pace", PACE_TARGET]]
     lower = np.floor(values.min().min())
@@ -81,7 +82,7 @@ def _plot_pace_distribution(race: pd.DataFrame, path: Path) -> None:
     for group in bars:
         ax.bar_label(group, fmt=lambda count: str(int(count)) if count else "", padding=3, color="#182f43")
     ax.axvline(0, color="#6a7e8c", linestyle="--", linewidth=1)
-    ax.set_title(f"Round {int(race['round'].iloc[0])} race pace · {len(race)} classified drivers",
+    ax.set_title(f"Round {int(race['round'].iloc[0])} race pace · {len(race)} {population}",
                  loc="left", color="#182f43", weight="bold", pad=10)
     ax.set(xlabel="Gap from the race reference lap (%)", ylabel="Number of drivers", xticks=edges)
     ax.margins(x=0.02, y=0.14)
@@ -110,9 +111,10 @@ def _full_grid_scores(forecasts: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def _fit_pace_models(frame: pd.DataFrame, pace_models: dict[str, list[str]]) -> dict[str, Any]:
+def _fit_pace_models(frame: pd.DataFrame, pace_models: dict[str, list[str]], *,
+                     through: int = TEST_ROUNDS[-1]) -> dict[str, Any]:
     """Fill pre-race predictions in round order and return the first scored round's weights."""
-    rounds = sorted(frame.loc[frame["round"] <= TEST_ROUNDS[-1], "round"].unique())
+    rounds = sorted(frame.loc[frame["round"] <= through, "round"].unique())
     measured = frame.dropna(subset=[PACE_TARGET])
     first_fits = {}
     for column, features in pace_models.items():
@@ -130,6 +132,51 @@ def _fit_pace_models(frame: pd.DataFrame, pace_models: dict[str, list[str]]) -> 
             if r == TEST_ROUNDS[0]:
                 first_fits[column] = {"intercept": float(beta[0]), "weights": dict(zip(features, beta[1:]))}
     return first_fits
+
+
+def _write_pace_study(frame: pd.DataFrame, output: Path) -> dict[str, Any]:
+    """Forecast every measurable pace in order, then fit a separate descriptive regression."""
+    models = {
+        "basic_pace": BASIC_PACE_FEATURES,
+        "pred_pace": PACE_FEATURES,
+        "seconds_pace": [*BASIC_PACE_FEATURES, "practice_seconds_gain"],
+        "rank_pace": [*BASIC_PACE_FEATURES, "practice_rank_gain"],
+    }
+    for name in BASIC_PACE_FEATURES:
+        models[f"without_{name}"] = [feature for feature in BASIC_PACE_FEATURES if feature != name]
+    first_fits = _fit_pace_models(frame, models, through=int(frame["round"].max()))
+    data = frame.loc[frame["round"].ge(TEST_ROUNDS[0]) & frame[PACE_TARGET].notna()].copy()
+    metrics = {name: _metrics(data[PACE_TARGET].to_numpy(), data[name].to_numpy()) for name in models}
+    beta, medians = _fit(data, BASIC_PACE_FEATURES, PACE_TARGET)
+    data["fitted_gap"] = _predict(data, BASIC_PACE_FEATURES, beta, medians)
+    sensitivity = data[~data["quali_gap_pct"].gt(10)]
+    check_beta, _ = _fit(sensitivity, BASIC_PACE_FEATURES, PACE_TARGET)
+    inputs = list(dict.fromkeys(feature for features in models.values() for feature in features))
+    data[["round", "code", "team_name", *inputs, PACE_TARGET, *models, "fitted_gap"]].to_csv(
+        output / "pace_study.csv", index=False
+    )
+    summary = {
+        "rounds": sorted(data["round"].unique().tolist()), "entries": len(data),
+        "method": "OLS with intercept, rcond=None. Fill missing inputs with medians from the fit sample.",
+        "random_seed": None, "practice_minimum_clean_laps_for_seconds_and_ranks": LONG_RUN_MINIMUM,
+        "pre_race_inputs": models, "post_race_target": PACE_TARGET,
+        "first_round_forecast_fits": first_fits,
+        "forecast_metrics_earlier_rounds_only": metrics,
+        "retrospective_fit": {
+            "intercept": float(beta[0]), "weights": dict(zip(BASIC_PACE_FEATURES, beta[1:])),
+            "medians": medians,
+            "excluding_qualifying_gaps_above_10_pct": {
+                "entries": len(sensitivity), "intercept": float(check_beta[0]),
+                "weights": dict(zip(BASIC_PACE_FEATURES, check_beta[1:])),
+            },
+        },
+    }
+    (output / "pace_study.json").write_text(json.dumps(summary, indent=2) + "\n")
+    plot_normalization(frame, output / "normalized_gaps.png")
+    plot_fitted_inputs(data, output / "pace_inputs.png")
+    first = data[data["round"].eq(TEST_ROUNDS[0])]
+    _plot_pace_distribution(first, output / "monaco_pace.png", "drivers with measured pace")
+    return metrics
 
 
 def run_walk_forward(config: Config, *, out_dir: Path | None = None, check_practice: bool = False) -> dict[str, Any]:
@@ -192,9 +239,10 @@ def run_walk_forward(config: Config, *, out_dir: Path | None = None, check_pract
     table.to_csv(out_dir / "metrics.csv", index=False)
 
     recheck = {}
+    pace_study = {}
     if check_practice and pace_parts:
         revised = write_practice_study(config, frame, out_dir)
-        _fit_pace_models(revised, pace_models)
+        pace_study = _write_pace_study(revised, out_dir)
         same_entries = revised.loc[paired.index[paired["round"].isin(TEST_ROUNDS)]]
         for column in pace_models:
             recheck[column] = _metrics(same_entries[PACE_TARGET].to_numpy(), same_entries[column].to_numpy())
@@ -217,7 +265,7 @@ def run_walk_forward(config: Config, *, out_dir: Path | None = None, check_pract
     (out_dir / "results.json").write_text(json.dumps(payload, indent=2) + "\n")
     (out_dir / "report.md").write_text(_report(payload, table, pace_pred, preds), encoding="utf-8")
     LOG.info("Walk-forward: %s", out_dir / "report.md")
-    return payload
+    return {**payload, "pace_study": pace_study}
 
 
 def _calibration_checks(pace: pd.DataFrame) -> list[str]:
@@ -257,7 +305,7 @@ def _calibration_checks(pace: pd.DataFrame) -> list[str]:
 
 def _report(payload: dict[str, Any], table: pd.DataFrame, pace: pd.DataFrame, finish: pd.DataFrame) -> str:
     lines = [
-        "# Walk-forward check",
+        "# Walk-forward check for the finish models",
         "",
         "I trained on earlier rounds only. For example, when the finish model learned from my Monaco pace guesses,",
         "those guesses had been made using rounds 1–5. [Weights and settings](results.json)",
@@ -287,12 +335,17 @@ def _report(payload: dict[str, Any], table: pd.DataFrame, pace: pd.DataFrame, fi
         lines += ["", "![Pace gaps in the first scored race](race_pace_distribution.png)"]
         lines += _calibration_checks(pace)
     if payload["without_late_practice_runs"]:
+        lines[2:2] = [
+            "The README's [pace study](pace_study.json) scores every measurable pace from round 6 onward,",
+            "including retirements. The separate comparison below keeps the original finish sample and practice inputs.",
+            "",
+        ]
         lines += [
             "", "## What if I leave out late practice runs?", "",
             "I dropped a run only if every timed lap outside the pits started at or after the chequered flag.",
             "I kept runs when the end time was missing. I recalculated practice pace and each team's history,",
             "then refitted both pace models in the same order on the same rounds. The main results use the original runs.",
-            "[Team rankings and Friday comparison](team_weekends.csv) · [Team chart](team_pace.png)", "",
+            "[All-session rankings and long runs](team_weekends.csv) · [Long-run team chart](team_pace.png)", "",
             "| Pace model | Entries | Average miss (points) | Bias (points) | Slope |",
             "|---|---:|---:|---:|---:|",
         ]

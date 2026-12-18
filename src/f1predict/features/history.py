@@ -12,6 +12,8 @@ def earlier_average(frame, history, keys, value, settings, denominator=None):
         raise ValueError("Choose uniform or decay weights and a positive half-life in features.yaml.")
     histories = {identity: races for identity, races in history.groupby(keys)}
     for identity, entries in frame.groupby(keys):
+        if identity not in histories:
+            continue
         past = histories[identity]
         past = past.dropna(subset=[value])
         if denominator:

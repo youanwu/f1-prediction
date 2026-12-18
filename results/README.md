@@ -1,8 +1,31 @@
 # Results
 
-Run `make report` from the app directory to rebuild the [race-by-race comparison](walk_forward/report.md) and [team chart](walk_forward/team_pace.png). The README scores rounds 6–16 using only earlier races for training.
+Run `make report` from the app directory to rebuild both studies. They answer different questions.
 
-The [team table](walk_forward/team_weekends.csv) covers rounds 1–21. Each row uses the same drivers for practice and race pace. The `friday_` columns use FP1 and FP2 when available on weekends with a Sunday race. The `without_late_runs_` columns show what happens when I drop practice runs whose timed laps all started at or after the chequered flag. The main models use the original runs. I [checked both models again](walk_forward/report.md#what-if-i-leave-out-late-practice-runs) with the late runs removed.
+## Race pace
+
+The [pace study](walk_forward/pace_study.csv) covers all 343 entries with a measured pace in rounds 6–21, including drivers who retired. The [settings and scores](walk_forward/pace_study.json) separate forecasts trained on earlier races from the single fit to all 343 entries.
+
+| Output column | How to read it |
+|---|---|
+| `basic_pace` | Four pre-race inputs. The [Monaco histogram](walk_forward/monaco_pace.png) uses the first 21 forecasts. |
+| `pred_pace` | Adds the team's earlier changes in percentage points, using session-weighted practice pace. |
+| `seconds_pace`, `rank_pace` | Each adds one pre-race input, the team's earlier gains in seconds or places from long runs. |
+| `without_*` | Refit the four-input model without the named input before each race. |
+| `race_pace_gap_pct` | Measured after the race. The [box plots](walk_forward/normalized_gaps.png) compare these gaps with qualifying. |
+| `fitted_gap` | Retrospective values for the [scatterplots](walk_forward/pace_inputs.png). Excluded from every forecast score. |
+
+## Team comparisons
+
+The [team table](walk_forward/team_weekends.csv) covers rounds 1–21 and uses FP1, FP2 and FP3 whenever available. Each comparison matches the same drivers on both sides. The `long_run_` columns feed the [team chart](walk_forward/team_pace.png). The other columns show the original weighted practice calculation, with `without_late_runs_` giving the version used for the pace study. It drops runs whose timed laps outside the pits all started at or after the chequered flag.
+
+For the stopwatch comparison I excluded lap one, pit entry and exit, laps overlapping caution periods, laps starting at or after a recorded chequered flag and laps over 107% of the stint's best time. Where pit entry was missing, I also excluded the lap just before a pit exit. I kept stints with at least five remaining laps, pooled those laps per driver and took the median. The team time is the median of the matched drivers' times. Positive changes mean seconds saved or places gained. A missing time excludes the team from both rankings.
+
+All three team inputs use a five-round window ending before the forecast weekend. They require two earlier observations and have a three-round half-life. Same-weekend changes are post-race results.
+
+## Finish positions
+
+The [separate finish comparison](walk_forward/report.md) preserves the original rounds 6–16 analysis. It scores 199 classified finishes with measured pace, then checks podium picks and retirements on the full grid. The original four-input pace model cut the average finish miss from 2.90 places for the grid to 2.50. The grid picked 21 of 33 podium places and the model picked 20. The retirement rule caught 3 of 50 retirements.
 
 The earlier [plots](figures/) and [tables](tables/) include exploratory models that left one race out at a time. Those fits could use later races, so their scores differ from the README's.
 

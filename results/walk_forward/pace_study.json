@@ -1,0 +1,254 @@
+{
+  "rounds": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21
+  ],
+  "entries": 343,
+  "method": "OLS with intercept, rcond=None. Fill missing inputs with medians from the fit sample.",
+  "random_seed": null,
+  "practice_minimum_clean_laps_for_seconds_and_ranks": 5,
+  "pre_race_inputs": {
+    "basic_pace": [
+      "fp_longrun_pace",
+      "quali_gap_pct",
+      "teammate_race_pace_gap",
+      "driver_form"
+    ],
+    "pred_pace": [
+      "fp_longrun_pace",
+      "quali_gap_pct",
+      "teammate_race_pace_gap",
+      "driver_form",
+      "practice_race_gap"
+    ],
+    "seconds_pace": [
+      "fp_longrun_pace",
+      "quali_gap_pct",
+      "teammate_race_pace_gap",
+      "driver_form",
+      "practice_seconds_gain"
+    ],
+    "rank_pace": [
+      "fp_longrun_pace",
+      "quali_gap_pct",
+      "teammate_race_pace_gap",
+      "driver_form",
+      "practice_rank_gain"
+    ],
+    "without_fp_longrun_pace": [
+      "quali_gap_pct",
+      "teammate_race_pace_gap",
+      "driver_form"
+    ],
+    "without_quali_gap_pct": [
+      "fp_longrun_pace",
+      "teammate_race_pace_gap",
+      "driver_form"
+    ],
+    "without_teammate_race_pace_gap": [
+      "fp_longrun_pace",
+      "quali_gap_pct",
+      "driver_form"
+    ],
+    "without_driver_form": [
+      "fp_longrun_pace",
+      "quali_gap_pct",
+      "teammate_race_pace_gap"
+    ]
+  },
+  "post_race_target": "race_pace_gap_pct",
+  "first_round_forecast_fits": {
+    "basic_pace": {
+      "intercept": 0.28011958894068334,
+      "weights": {
+        "fp_longrun_pace": 0.42086381882113516,
+        "quali_gap_pct": 0.7442055194287412,
+        "teammate_race_pace_gap": 0.12052624633984589,
+        "driver_form": 0.012923249957180137
+      }
+    },
+    "pred_pace": {
+      "intercept": 0.3715648494235569,
+      "weights": {
+        "fp_longrun_pace": 0.4494411025254825,
+        "quali_gap_pct": 0.6570044492730525,
+        "teammate_race_pace_gap": 0.19986338992709232,
+        "driver_form": -0.02761854903563342,
+        "practice_race_gap": -0.3835411812470178
+      }
+    },
+    "seconds_pace": {
+      "intercept": 0.0684352527553665,
+      "weights": {
+        "fp_longrun_pace": 0.40025833268102506,
+        "quali_gap_pct": 0.7630596819324077,
+        "teammate_race_pace_gap": 0.11278393361676729,
+        "driver_form": 0.017035686470992444,
+        "practice_seconds_gain": 0.3111268829154052
+      }
+    },
+    "rank_pace": {
+      "intercept": 0.2147254486738922,
+      "weights": {
+        "fp_longrun_pace": 0.4216091240194145,
+        "quali_gap_pct": 0.7441899532464739,
+        "teammate_race_pace_gap": 0.10834185681605517,
+        "driver_form": 0.02047566813299159,
+        "practice_rank_gain": 0.12272226508037612
+      }
+    },
+    "without_fp_longrun_pace": {
+      "intercept": -0.167300218321344,
+      "weights": {
+        "quali_gap_pct": 0.8648178939228055,
+        "teammate_race_pace_gap": 0.10080494357752307,
+        "driver_form": 0.0204484435789864
+      }
+    },
+    "without_quali_gap_pct": {
+      "intercept": 0.36100502499204523,
+      "weights": {
+        "fp_longrun_pace": 1.4132849655667414,
+        "teammate_race_pace_gap": 0.05804510025739814,
+        "driver_form": 0.10984409917038354
+      }
+    },
+    "without_teammate_race_pace_gap": {
+      "intercept": 0.24620648552057223,
+      "weights": {
+        "fp_longrun_pace": 0.41715023241591853,
+        "quali_gap_pct": 0.7427756289389466,
+        "driver_form": 0.016130587739825564
+      }
+    },
+    "without_driver_form": {
+      "intercept": 0.4048808631674388,
+      "weights": {
+        "fp_longrun_pace": 0.42915292765192625,
+        "quali_gap_pct": 0.7571803958897176,
+        "teammate_race_pace_gap": 0.13928815124854743
+      }
+    }
+  },
+  "forecast_metrics_earlier_rounds_only": {
+    "basic_pace": {
+      "mae": 0.55841989283875,
+      "mean_error_pred_minus_actual": 0.06815351952441609,
+      "rmse": 0.9310509425512906,
+      "r2": 0.580124715617097,
+      "spearman": 0.8639199196317764,
+      "std_ratio": 1.0555952785679676,
+      "compression_slope": 0.7613229258154893,
+      "n": 343
+    },
+    "pred_pace": {
+      "mae": 0.5453586297036692,
+      "mean_error_pred_minus_actual": 0.07437387289537456,
+      "rmse": 0.8795320652321894,
+      "r2": 0.6253059668028531,
+      "spearman": 0.8694626687047695,
+      "std_ratio": 1.043949504948234,
+      "compression_slope": 0.7881114004170663,
+      "n": 343
+    },
+    "seconds_pace": {
+      "mae": 0.5663150300549933,
+      "mean_error_pred_minus_actual": 0.020184022138295343,
+      "rmse": 0.9475925357264586,
+      "r2": 0.5650726838041569,
+      "spearman": 0.8588480618703924,
+      "std_ratio": 1.050325853320303,
+      "compression_slope": 0.756199241401754,
+      "n": 343
+    },
+    "rank_pace": {
+      "mae": 0.5683177860285346,
+      "mean_error_pred_minus_actual": 0.06823990877947683,
+      "rmse": 0.9405483252999725,
+      "r2": 0.5715149717836057,
+      "spearman": 0.8595868869185094,
+      "std_ratio": 1.0522975133778465,
+      "compression_slope": 0.7590783602007246,
+      "n": 343
+    },
+    "without_fp_longrun_pace": {
+      "mae": 0.5523749659928892,
+      "mean_error_pred_minus_actual": 0.08294724938401347,
+      "rmse": 0.9611782403745889,
+      "r2": 0.5525121132070137,
+      "spearman": 0.8703943406209499,
+      "std_ratio": 1.0742677485365268,
+      "compression_slope": 0.7408232281756805,
+      "n": 343
+    },
+    "without_quali_gap_pct": {
+      "mae": 0.7241214655763205,
+      "mean_error_pred_minus_actual": 0.05498224085806461,
+      "rmse": 0.9429441344641307,
+      "r2": 0.5693292769258618,
+      "spearman": 0.7878992976552771,
+      "std_ratio": 0.9082820692170521,
+      "compression_slope": 0.845945407951113,
+      "n": 343
+    },
+    "without_teammate_race_pace_gap": {
+      "mae": 0.5606508205383539,
+      "mean_error_pred_minus_actual": 0.07009121390636341,
+      "rmse": 0.9300068677816006,
+      "r2": 0.5810658787089074,
+      "spearman": 0.8647390355887247,
+      "std_ratio": 1.055220025904335,
+      "compression_slope": 0.7619897014780448,
+      "n": 343
+    },
+    "without_driver_form": {
+      "mae": 0.5946023327364168,
+      "mean_error_pred_minus_actual": 0.061495177316546364,
+      "rmse": 1.0311077643127953,
+      "r2": 0.48503046544079154,
+      "spearman": 0.8478236740272389,
+      "std_ratio": 1.0693213626194846,
+      "compression_slope": 0.7128921014776571,
+      "n": 343
+    }
+  },
+  "retrospective_fit": {
+    "intercept": -1.1439475482032258,
+    "weights": {
+      "fp_longrun_pace": 0.34161940722406786,
+      "quali_gap_pct": 0.24979144219026944,
+      "teammate_race_pace_gap": 0.04693039459276051,
+      "driver_form": 0.1573886142079123
+    },
+    "medians": {
+      "fp_longrun_pace": -0.9441331131419067,
+      "quali_gap_pct": 0.0,
+      "teammate_race_pace_gap": -0.0035159080195863,
+      "driver_form": 10.30624492492484
+    },
+    "excluding_qualifying_gaps_above_10_pct": {
+      "entries": 341,
+      "intercept": -0.7683425642037033,
+      "weights": {
+        "fp_longrun_pace": 0.19523546352019813,
+        "quali_gap_pct": 0.5045501673620532,
+        "teammate_race_pace_gap": 0.10732848124553765,
+        "driver_form": 0.10294457336526118
+      }
+    }
+  }
+}

@@ -260,6 +260,7 @@ So even if I could predict both drivers' typical laps exactly, I'd still be miss
 I'd like to keep the four-input model and the one with `practice_race_gap` just as they are and write down their predictions before each race next season. I'm curious to see whether that fifth input keeps helping.
 
 - **Tires in practice.** If I compared runs of similar length on tires of the same compound and age, would Mercedes and Red Bull still move up more often than Ferrari?
+- **Long-distance pace in different tires.** If we include tires in both the features and the dependent variable, can we improve the model?
 - **Third or fourth?** In a separate study of rounds 6–16, my podium picks matched the first three on the grid nine times. At Monaco I picked Leclerc, who started fourth, over Hamilton, who started third. Hamilton finished second and Leclerc retired. I'd like to try predicting who beats whom, then use those comparisons to rank the field.
 - **Chances of making the podium.** I'd use my past errors in predicting pace to try out different finishing orders. If I give a driver a 60% chance of making the podium, do picks like that work out about six times out of ten?
 - **Getting stuck behind a slower car.** I'd look at past races at each track to see how often a quicker car got by on the track, got ahead in the pits or stayed behind. I'd check safety car laps separately.

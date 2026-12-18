@@ -165,6 +165,8 @@ def _without_large_qualifying_gaps(sample: pd.DataFrame) -> dict[str, Any]:
 
 def _write_pace_study(frame: pd.DataFrame, output: Path) -> dict[str, Any]:
     """Score the pre-race forecasts separately from the cumulative post-race fits."""
+    observations = frame[["round", "code", *BASIC_PACE_FEATURES, PACE_TARGET]]
+    plot_measured_inputs(observations, output / "actual_race_pace_by_input.png")
     models = {
         "basic_pace": BASIC_PACE_FEATURES,
         "pred_pace": PACE_FEATURES,
@@ -208,7 +210,6 @@ def _write_pace_study(frame: pd.DataFrame, output: Path) -> dict[str, Any]:
     }
     (output / "pace_study.json").write_text(json.dumps(summary, indent=2) + "\n")
     plot_normalization(frame, output / "normalized_gaps.png")
-    plot_measured_inputs(frame, output / "pace_inputs.png")
     plot_coefficients(coefficients, output / "pace_coefficients.png")
     first = data[data["round"].eq(TEST_ROUNDS[0])]
     _plot_pace_distribution(first, output / "monaco_pace.png", "drivers with measured pace")

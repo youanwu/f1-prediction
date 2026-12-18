@@ -85,13 +85,15 @@ I used linear regression to put the four inputs together. It gives each input a 
 
 Before I looked at the weights, I wanted to see how well each input lined up with the race pace I actually measured.
 
-![Measured race pace gaps rise with practice gaps, qualifying gaps and recent finishing positions. The gap to a teammate shows little pattern.](results/walk_forward/pace_inputs.png)
+![Actual race pace gaps measured from lap times at 21 races. Qualifying and recent finishes show the clearest trends. Colapinto's race gap in Hungary was +1.18% despite his unusually quick practice runs.](results/walk_forward/actual_race_pace_by_input.png)
 
-For these graphs I looked back at all 21 races. Each blue dot is one driver at one race. I left out a dot whenever I was missing either measurement, so the number of dots (*n*) varies. The Greek letter ρ stands for Spearman's rank correlation.
+Each blue dot is one driver at one race. Its height is the gap I measured from his race laps. I could do that for 446 of the 462 entries across all 21 races. If I was missing an input, I left that dot out of that graph. That's why the number of dots (*n*) varies. The Greek letter ρ stands for Spearman's rank correlation.
 
-For the first graph I sorted the dots by practice gap and split them into five equal groups. The orange dots mark the middle of each group. The quickest fifth in practice had a median race pace gap of **−1.16%**. For the slowest fifth it was **+1.74%**. I did the same thing for the other three inputs. The upward trend was even clearer for qualifying and recent finishes.
+I had both practice and race gaps for 445 entries. I sorted them from quickest to slowest in practice and split them into five groups of 89. Each orange diamond in the first graph shows one group's median practice gap and median race pace gap. The quickest fifth in practice had a median race gap of **−1.16%**. For the slowest fifth it was **+1.74%**. I did the same thing for the other three inputs. The upward trend was even clearer for qualifying and recent finishes.
 
-I could hardly see a pattern for the gap to a teammate. Take Lando Norris and Fernando Alonso going into Spa. Both had been about 0.12 seconds a lap quicker than their teammates. In the race, Norris was **0.96% quicker** than the field's reference time and Alonso was **3.56% slower**. Knowing how Alonso compared with the other Aston Martin told me very little about how he'd compare with a McLaren.
+The dot way off to the left in the practice graph made me check my numbers. Franco Colapinto's practice gap in Hungary was **−4.52%**. In the race, his median over 60 clean laps was 87.25 seconds, compared with the race reference of 86.23. That's why the dot farthest to the left ended up above zero, at **+1.18%**.
+
+I could hardly see a pattern for the gap to a teammate. Look at the two dots I marked for Spa. Lando Norris and Fernando Alonso had both been about 0.12 seconds a lap quicker than their teammates, so one dot is almost directly above the other. In the race, Norris was **0.96% quicker** than the reference and Alonso was **3.56% slower**. Knowing how Alonso compared with the other Aston Martin told me very little about how he'd compare with a McLaren.
 
 ### My first prediction at Monaco
 

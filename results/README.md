@@ -4,7 +4,7 @@ Run `make report` from the app directory to rebuild both studies. They answer di
 
 ## Race pace
 
-The [scatterplots](walk_forward/pace_inputs.png) compare each observed pre-race input with measured race pace across rounds 1–21. Each panel skips missing pairs. The orange dots show the median input and median race gap in each fifth of the data, sorted by that input.
+The [scatterplots](walk_forward/actual_race_pace_by_input.png) use the actual race gap for each driver in rounds 1–21. The vertical axis is `race_pace_gap_pct`, calculated as 100 times `median_gap_l` in the [race lap summaries](../data/csv/lap_summaries/race_pace.csv). Each panel skips missing pairs. The orange diamonds mark the median input and median race gap for each fifth of the observations, sorted by that input. No model outputs enter these plots.
 
 The [pace study](walk_forward/pace_study.csv) covers all 343 entries with a measured pace in rounds 6–21, including drivers who retired. The [settings and scores](walk_forward/pace_study.json) include the first forecast equation and the final fit to all 343 results.
 

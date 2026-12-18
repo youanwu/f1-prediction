@@ -63,15 +63,16 @@ def plot_measured_inputs(entries, path):
     """Compare each observed pre-race input with measured post-race pace, before imputation."""
     target = "race_pace_gap_pct"
     examples = {
+        "fp_longrun_pace": [(11, "COL", (13, 17))],
         "quali_gap_pct": [(20, "BOR", (-10, 10)), (21, "BEA", (-10, -20))],
-        "teammate_race_pace_gap": [(10, "ALO", (-34, 11)), (10, "NOR", (35, -19))],
+        "teammate_race_pace_gap": [(10, "ALO", (-28, 11)), (10, "NOR", (40, -32))],
     }
     fig, axes = plt.subplots(2, 2, figsize=(11, 7.3), sharey=True)
     fig.subplots_adjust(left=0.09, right=0.975, top=0.81, bottom=0.07, wspace=0.11, hspace=0.34)
-    fig.text(0.025, 0.94, "How did each input line up with actual race pace?", color=INK, weight="bold", size=17)
-    fig.text(0.025, 0.89, "Each dot is a driver at one race. The orange line connects the medians of five groups sorted by each input.",
+    fig.text(0.025, 0.94, "Actual race pace compared with each pre-race input", color=INK, weight="bold", size=17)
+    fig.text(0.025, 0.89, "Each blue dot comes from one driver's race laps. Orange diamonds mark the medians of five groups per graph.",
              color="#44586a", size=11)
-    fig.supylabel("Measured race pace gap (%)", x=0.018, color=INK, size=11, y=0.45)
+    fig.supylabel("Actual race pace gap (%)", x=0.018, color=INK, weight="bold", size=12, y=0.45)
     for axis, (name, label) in zip(axes.flat, INPUT_LABELS.items()):
         subset = entries.dropna(subset=[name, target]).sort_values(name)
         correlation = subset[name].corr(subset[target], method="spearman")
@@ -86,14 +87,15 @@ def plot_measured_inputs(entries, path):
         groups = np.array_split(subset[[name, target]].to_numpy(), 5)
         centers = np.array([np.median(group, axis=0) for group in groups if len(group)])
         if len(centers):
-            axis.plot(*centers.T, color=ORANGE, lw=2.2, marker="o", ms=5.8, markeredgecolor="white")
+            axis.scatter(*centers.T, color=ORANGE, marker="D", s=56, edgecolor="white", zorder=3)
         for number, code, offset in examples.get(name, []):
             match = subset["round"].eq(number) & subset["code"].eq(code)
             if not match.any():
                 continue
             point = subset.loc[match, [name, target]].iloc[0].to_numpy()
             axis.scatter(*point, color=INK, edgecolor="white", s=34, zorder=3)
-            axis.annotate(f"{code} · R{number}", point, xytext=offset, textcoords="offset points",
+            gap = f"{point[1]:+.2f}%".replace("-", "−")
+            axis.annotate(f"{code} · R{number}   {gap}", point, xytext=offset, textcoords="offset points",
                           ha="right" if offset[0] < 0 else "left", va="center", color=INK, size=9, weight="bold",
                           arrowprops={"arrowstyle": "-", "color": INK, "lw": 0.8, "shrinkB": 4},
                           bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.4, "alpha": 0.9})

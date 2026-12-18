@@ -1,14 +1,34 @@
 """Checks for long runs, team comparisons and race-by-race pace forecasts."""
 
 import unittest
+from unittest.mock import patch
 
+from matplotlib.figure import Figure
 import pandas as pd
 
 from f1predict.features.practice_study import add_long_run_history, long_run_seconds, team_weekends
+from f1predict.models.pace_plots import INPUT_LABELS, plot_measured_inputs
 from f1predict.models.walk_forward import _fit_pace_models, _retrospective_fits
 
 
 class PaceStudyTests(unittest.TestCase):
+    def test_scatterplots_use_measured_gaps_for_dots_medians_and_correlations(self):
+        entries = pd.DataFrame({
+            "round": 6, "code": "TEST", **{name: range(10, 22) for name in INPUT_LABELS},
+            "race_pace_gap_pct": [*range(10), None, 11], "fitted_gap": range(12, 0, -1),
+        })
+        entries.loc[11, list(INPUT_LABELS)] = None
+        with patch.object(Figure, "savefig", autospec=True) as save:
+            plot_measured_inputs(entries, "scatter.png")
+        figure = save.call_args.args[0]
+        self.assertIn("Actual race pace gap (%)", [text.get_text() for text in figure.texts])
+        self.assertEqual(len(figure.axes), 4)
+        for axis in figure.axes:
+            dots, medians = axis.collections
+            self.assertEqual(dots.get_offsets()[:, 1].tolist(), list(range(10)))
+            self.assertEqual(medians.get_offsets()[:, 1].tolist(), [0.5, 2.5, 4.5, 6.5, 8.5])
+            self.assertIn("ρ = 1.00", axis.get_title(loc="right"))
+
     def test_two_teams_can_get_faster_while_one_loses_a_place(self):
         entries = pd.DataFrame({
             "round": 1, "team_name": ["Red", "Red", "Blue", "Blue", "Other"],

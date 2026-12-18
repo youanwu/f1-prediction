@@ -24,21 +24,26 @@ Before finding the reference time, I left out the first lap, laps going into or 
 
 ## Why I used percentages
 
-My first thought was to use lap times in seconds. Then I compared Lance Stroll's last-place qualifying lap in Austria (70.363 seconds) with Antonelli's pole lap at Spa (104.361 seconds). Going by those two numbers, Stroll was almost 34 seconds quicker!
+When I put all 21 races together and sorted the drivers by their median lap times, I noticed something funny. Lance Stroll had the slowest median lap I could measure in Austria (75.35 seconds). He still came out more than 34 seconds a lap quicker than Antonelli, who had the quickest median lap at Spa (109.89 seconds)!
 
-I wanted to compare each driver with everyone else at the same track. Even a one-second gap means more on a 70-second lap than on a 104-second lap. So I took each driver's best qualifying lap and found the median of those times for that weekend. I then expressed each driver's gap to the median as a percentage. That's what I mean by *normalizing* the times.
+Now suppose I wanted to compare Antonelli with himself. Relative to the rest of the field, was he quicker in Austria or at Spa?
 
-Now I could put both laps on the same graph and still tell who had a good qualifying session. Stroll was **4.62% slower** than the median in Austria, and Antonelli was **1.76% quicker** than the median at Spa.
+| Race | Antonelli's median lap | Race reference time | Race pace gap |
+|---|---:|---:|---:|
+| Austria | 71.71 s | 72.88 s | −1.61% |
+| Spa | 109.89 s | 111.82 s | −1.73% |
 
-![Qualifying and race pace gaps at four tracks. The qualifying gaps are centered on zero, and the race pace gaps are more spread out in Austria than at Monza.](results/walk_forward/normalized_gaps.png)
+I could have just subtracted the two times in each row. But a second is **1.37%** of the reference lap in Austria and only **0.89%** at Spa. So I divided the difference by each race's reference time and expressed it as a percentage. That's what I mean by *normalizing* the lap times.
 
-The line in the middle of each qualifying box is at zero because each driver contributes one lap to the median. In the race, a driver with 60 laps has more say in the reference time than one with 20, even though each gets one dot. That's why the race medians can be a little off zero. The widths of the boxes also tell me how close the drivers were. The middle half of the race pace gaps covered **2.58 percentage points in Austria** and only **1.16 at Monza**.
+It took Antonelli about 38 seconds longer to get around Spa, but relative to the field he was actually a little quicker there. I was surprised at how close his two percentages were.
 
-For the 438 entries with both a qualifying time and a race pace gap, I checked how closely the qualifying order matched the order by race pace. Spearman's rank correlation was **0.08 using qualifying times in seconds and 0.87 using qualifying gaps in percentages**. I thought that was a big difference considering I hadn't changed the order of any drivers within a weekend. It all came from comparing drivers across weekends.
+![The same drivers' median race laps in seconds and as percentage gaps at four tracks. Antonelli's laps in Austria and at Spa are 38 seconds apart, but his gaps are only 0.12 percentage points apart.](results/walk_forward/normalized_gaps.png)
 
-> I calculated [Spearman's rank correlation](https://www.itl.nist.gov/div898/software/dataplot/refman2/ch2/rankcorr.pdf) by taking the ordinary correlation between the two lists of ranks. If two drivers tied for second, I gave each a rank of 2.5, halfway between second and third. A correlation of +1 means the orders match exactly, and −1 means they're reversed.
+On the left I could tell which of the four tracks a driver was on just from his lap time. On the right the drivers are still in exactly the same order within each race, but now I can compare how closely they were grouped. The middle half of the field was spread over **2.58 percentage points in Austria** and only **1.16 at Monza**.
 
-I used a separate reference for each practice session too. That helps if rain slows everybody down. It doesn't help much if one driver goes out just before it rains and his teammate goes out just after.
+I did wonder why the dark line in each box on the right didn't always fall at zero. That line marks the median of the drivers' gaps, so each driver counts once. For the race reference, each lap counts once. A driver with 60 laps has three times as much say in it as one with 20.
+
+I used the same idea for practice and qualifying, each with its own reference time. For instance, I compared each practice run with the median lap time for that particular session. That helps when I compare long runs from a dry Friday morning with ones from a wet afternoon. It doesn't help much if one driver goes out just before it rains and his teammate goes out just after.
 
 ## What I knew before the race
 
@@ -65,6 +70,14 @@ weight in the average = w × session weight
 ```
 
 I expected more race preparation in the second practice session (FP2), so I chose a weight of 1 for FP2 and 0.5 each for FP1 and FP3. That way five laps in FP2 counted twice as much as five laps in FP1.
+
+### How much could one fast lap tell me about a long run?
+
+I had 438 entries with both a qualifying time and a measured race pace gap. I ranked them twice, once by qualifying time and once by race pace gap. When I compared the two lists, Spearman's rank correlation was only **0.08**. When I used qualifying gaps in percentages instead of lap times in seconds, it went up to **0.87**.
+
+I also had practice data for 437 of those entries. I thought practice would have an advantage since I actually got to see the drivers do long runs. But for those same 437 entries, the rank correlation with race pace was **0.64 for practice and 0.87 for qualifying**. That made me curious how much each would help when I put them in the same model.
+
+> I calculated [Spearman's rank correlation](https://www.itl.nist.gov/div898/software/dataplot/refman2/ch2/rankcorr.pdf) by taking the ordinary correlation between the two lists of ranks. If two drivers tied for second, I gave each a rank of 2.5, halfway between second and third. A correlation of +1 means the orders match exactly, and −1 means they're reversed.
 
 ## My first model
 

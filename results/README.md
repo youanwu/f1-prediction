@@ -12,7 +12,7 @@ The [pace study](walk_forward/pace_study.csv) covers all 343 entries with a meas
 | `pred_pace` | Adds the team's earlier changes in percentage points, using session-weighted practice pace. |
 | `seconds_pace`, `rank_pace` | Each adds one pre-race input, the team's earlier gains in seconds or places from long runs. |
 | `without_*` | Refit the four-input model without the named input before each race. |
-| `race_pace_gap_pct` | Measured after the race. The [box plots](walk_forward/normalized_gaps.png) compare these gaps with qualifying. |
+| `race_pace_gap_pct` | Measured after the race. The [box plots](walk_forward/normalized_gaps.png) show the same drivers' race pace in seconds and as a percentage gap at four tracks. |
 | `fitted_gap` | Retrospective values for the [scatterplots](walk_forward/pace_inputs.png). Excluded from every forecast score. |
 
 ## Team comparisons

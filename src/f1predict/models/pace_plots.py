@@ -21,33 +21,39 @@ INPUT_LABELS = {
 
 
 def plot_normalization(entries, path):
-    """Show measured qualifying and race gaps on the same scale, with one dot per driver."""
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.8), sharex=True, sharey=True)
-    fig.subplots_adjust(top=0.75, bottom=0.16, left=0.115, right=0.975, wspace=0.075)
-    fig.text(0.025, 0.91, "How similar are the gaps at different tracks?", weight="bold", color=INK, size=17)
-    fig.text(0.025, 0.84, "Each dot is a driver. The box covers the middle half. The dark line marks the median.",
+    """Show the same post-race driver medians in seconds and relative to each race's reference."""
+    measured = entries.dropna(subset=["race_pace_green", "race_pace_gap_pct"])
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.8), sharey=True)
+    fig.subplots_adjust(top=0.75, bottom=0.16, left=0.115, right=0.975, wspace=0.11)
+    fig.text(0.025, 0.91, "Race pace at four tracks", weight="bold", color=INK, size=17)
+    fig.text(0.025, 0.84, "Each dot is a driver. The orange diamond is Antonelli. Each box covers the middle half of the field.",
              color="#44586a", size=11)
-    for axis, measure, title, color in [
-        (axes[0], "quali_gap_pct", "Qualifying  /  best lap", BLUE),
-        (axes[1], "race_pace_gap_pct", "Race  /  typical lap", TEAL),
+    for axis, measure, title, label, color in [
+        (axes[0], "race_pace_green", "Median race lap", "Lap time (seconds)", BLUE),
+        (axes[1], "race_pace_gap_pct", "Compared with the field", "Gap to the race reference (%)", TEAL),
     ]:
         axis.set_title(title, loc="left", weight="bold", color=color, size=12, pad=8)
         axis.spines[:].set_visible(False)
         axis.tick_params(length=0, pad=6, labelcolor=INK)
         axis.set_axisbelow(True)
         axis.grid(axis="x", color="#e0e8ec", linewidth=0.7)
-        axis.axvline(0, color="#607586", linestyle="--", linewidth=1)
+        if measure == "race_pace_gap_pct":
+            axis.axvline(0, color="#607586", linestyle="--", linewidth=1)
         for row, number in enumerate(TRACKS):
-            values = entries.loc[entries["round"].eq(number), measure].dropna().sort_values()
+            race = measured.loc[measured["round"].eq(number)].sort_values(measure)
+            values = race[measure].to_numpy()
             axis.boxplot(values, positions=[row], orientation="horizontal", widths=0.34, whis=(0, 100),
                          patch_artist=True, manage_ticks=False, boxprops={"facecolor": color, "alpha": 0.25},
                          whiskerprops={"color": color}, capprops={"color": color},
                          medianprops={"color": INK, "linewidth": 2.3})
-            offsets = (np.arange(len(values)) % 3 - 1) * 0.07
-            axis.scatter(values, row + 0.31 + offsets, s=17, color=color, alpha=0.85, edgecolors="none")
+            heights = row + 0.31 + (np.arange(len(values)) % 3 - 1) * 0.07
+            highlight = race["code"].eq("ANT").to_numpy()
+            axis.scatter(values[~highlight], heights[~highlight], s=17, color=color, alpha=0.85, edgecolors="none")
+            axis.scatter(values[highlight], heights[highlight], s=43, marker="D", color=ORANGE,
+                         edgecolors="white", linewidths=0.8, zorder=3)
         axis.set_yticks(range(len(TRACKS)), TRACKS.values())
         axis.set_ylim(len(TRACKS) - 0.38, -0.46)
-        axis.set_xlabel("Gap to session reference (%)", color=INK, labelpad=7)
+        axis.set_xlabel(label, color=INK, labelpad=7)
     fig.savefig(path, dpi=160)
     plt.close(fig)
 

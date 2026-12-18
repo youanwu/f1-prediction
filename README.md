@@ -81,7 +81,7 @@ I also had practice data for 437 of those entries. I thought practice would have
 
 ## My first model
 
-I used linear regression to put the four inputs together. It gives each input a weight, also called a *coefficient*. It finds the weights that make the sum of the squared errors as small as possible for the races I've already seen.
+I used linear regression to put the four inputs together. The linear regression gives me a fitted coefficient for each input. 
 
 Before I looked at the weights, I wanted to see how well each input lined up with the race pace I actually measured.
 

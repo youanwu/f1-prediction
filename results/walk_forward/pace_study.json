@@ -226,6 +226,20 @@
       "n": 343
     }
   },
+  "last_round_forecast_check": {
+    "round": 21,
+    "training_entries": 425,
+    "excluding_qualifying_gaps_above_10_pct": {
+      "entries": 424,
+      "intercept": -0.43963727316151024,
+      "weights": {
+        "fp_longrun_pace": 0.2812454888620468,
+        "quali_gap_pct": 0.581563756027318,
+        "teammate_race_pace_gap": 0.13338538473282394,
+        "driver_form": 0.07840581207724513
+      }
+    }
+  },
   "retrospective_fit": {
     "intercept": -1.1439475482032258,
     "weights": {

@@ -81,7 +81,21 @@ I also had practice data for 437 of those entries. I thought practice would have
 
 ## My first model
 
-I started with Monaco, the sixth race of the season. I used the first five races to figure out how much weight to give each input. I did this with linear regression, which chooses the weights that make the sum of the squared errors as small as possible.
+I used linear regression to put the four inputs together. It gives each input a weight, also called a *coefficient*. It finds the weights that make the sum of the squared errors as small as possible for the races I've already seen.
+
+Before I looked at the weights, I wanted to see how well each input lined up with the race pace I actually measured.
+
+![Measured race pace gaps rise with practice gaps, qualifying gaps and recent finishing positions. The gap to a teammate shows little pattern.](results/walk_forward/pace_inputs.png)
+
+For these graphs I looked back at all 21 races. Each blue dot is one driver at one race. I left out a dot whenever I was missing either measurement, so the number of dots (*n*) varies. The Greek letter ρ stands for Spearman's rank correlation.
+
+For the first graph I sorted the dots by practice gap and split them into five equal groups. The orange dots mark the middle of each group. The quickest fifth in practice had a median race pace gap of **−1.16%**. For the slowest fifth it was **+1.74%**. I did the same thing for the other three inputs. The upward trend was even clearer for qualifying and recent finishes.
+
+I could hardly see a pattern for the gap to a teammate. Take Lando Norris and Fernando Alonso going into Spa. Both had been about 0.12 seconds a lap quicker than their teammates. In the race, Norris was **0.96% quicker** than the field's reference time and Alonso was **3.56% slower**. Knowing how Alonso compared with the other Aston Martin told me very little about how he'd compare with a McLaren.
+
+### My first prediction at Monaco
+
+Monaco was round 6. To make my predictions I went back to what I knew before the race. I had 103 rows from rounds 1–5, one for each driver at each race where I could measure his pace. Fitting the model to all 103 gave me this equation.
 
 ```text
 predicted race pace gap (%) = 0.280
@@ -91,17 +105,45 @@ predicted race pace gap (%) = 0.280
                             + 0.013 × average finish (places)
 ```
 
+What does 0.744 mean? If two drivers were a percentage point apart in qualifying and matched on the other three inputs, I'd expect them to be about three quarters of a point apart in race pace.
+
 When I put Antonelli's numbers into this equation, I got −2.42%. His median lap turned out to be 76.6335 seconds against a reference of 78.818 seconds. That gave him an actual gap of **−2.77%**, so I was off by 0.35 percentage points.
 
 ![Predicted and measured race pace gaps for 21 drivers at Monaco. I expected 13 to beat the reference time, and 10 did.](results/walk_forward/monaco_pace.png)
 
 I expected 13 of the 21 drivers to beat the reference time, and only 10 did. I did manage to pick all three who were more than 2% quicker, including Charles Leclerc. He retired, but he'd already driven enough laps for me to measure his pace.
 
-For round 7, I worked out the equation again, this time including Monaco. I kept going through round 21, always using only earlier races to fit the model. Across **343 predictions** I could check against actual race pace, I was off by **0.558 percentage points** on average.
+For round 7, I added the 21 rows from Monaco to the 103 I already had and worked out the weights again. I kept **every earlier race** each time I did this. The five-race limit only applied to calculating recent finishes and the gap to a teammate.
 
-### Which of the four inputs helped the most?
+From Monaco through Las Vegas, I could check **343 predictions** against actual race pace. My average miss was **0.558 percentage points**.
 
-By Las Vegas I'd used 16 different equations. I was curious what a single equation fitted to all 343 results from rounds 6–21 would look like. Since I already knew the answers, I kept this part separate from my prediction scores.
+### How much did the weights change from race to race?
+
+I wondered how much one more race could change the equation. I plotted the weights I used before each race in blue. Starting at Monaco, I also fitted a second equation after each race, using all the races I'd tried to predict so far. I plotted those weights in orange.
+
+Here's how that worked at Spa, round 10.
+
+| When I worked out the weights | Races I included | Driver records |
+|---|---|---:|
+| Before Spa, to predict round 10 | Rounds 1–9 | 189 |
+| After Spa, to look back at the races I'd predicted | Rounds 6–10 | 107 |
+| Before round 11, to make my next predictions | Rounds 1–10 | 210 |
+
+Spa's 21 results went into the orange line at round 10. I had to wait until round 11 to use them for a prediction. Only the predictions I made before each race counted toward my scores.
+
+![Fitted coefficients and number of driver records from rounds 6 to 21. The qualifying weight drops after São Paulo in round 20 and in the forecast for round 21.](results/walk_forward/pace_coefficients.png)
+
+The orange line for practice went from 0.95 to 0.34 in just one race! Then again, I started with only 21 rows and more than doubled that number at the next race.
+
+The blue lines were steadier. The weight for recent finishes settled around 0.05 to 0.06 from rounds 12 through 20. The one for the teammate gap bounced around a little more, but stayed positive all 16 races.
+
+What caught my eye was qualifying. From Monaco through round 20 its weight stayed between about **0.70 and 0.75**. Over the same stretch the weight for practice fell from 0.42 to 0.17. Then, going into Las Vegas, qualifying dropped to **0.44** and practice jumped back to **0.40**. What happened in São Paulo?
+
+The two dots way off to the right in the qualifying graph gave me a clue. Gabriel Bortoleto in São Paulo and Oliver Bearman in Las Vegas were both over 12% slower than the qualifying median, yet both were within 1% of the race reference. My first thought was rain. Bortoleto was on wet tires, but the weather records showed no rain during qualifying in Las Vegas.
+
+Bortoleto's result went into the orange line at round 20 and the blue line at round 21. I tried leaving out just his São Paulo result. Even with 424 other rows, that one change brought the qualifying weight for Las Vegas up from **0.44 to 0.58**. I still didn't know Bearman's race pace when I made that prediction.
+
+The last orange dots give the equation I got after Las Vegas, using all 343 results from rounds 6–21.
 
 ```text
 fitted race pace gap (%) = −1.144
@@ -111,19 +153,17 @@ fitted race pace gap (%) = −1.144
                          + 0.157 × average finish (places)
 ```
 
-![Four scatterplots of fitted pace against practice, qualifying, the gap to a teammate and recent finishes. Two qualifying gaps exceed 12%.](results/walk_forward/pace_inputs.png)
+When I fitted this equation again without those two results, the weight for qualifying went from **0.250 to 0.505**. I kept both in the race-by-race test, since I couldn't have known ahead of time how quick either driver would be in the race.
 
-Qualifying and recent finishes showed the clearest patterns. The dots for practice were more spread out, and the graph for the gap to a teammate looked almost flat. Since I'd used all four inputs to calculate the pace on the vertical axis, I couldn't tell from the graphs alone how much I needed each one. So I left one out at a time and predicted the 16 races in order again.
+### Which of the four inputs helped the most?
+
+The practice scatterplot convinced me that quick drivers in practice tended to be quick in the race. But if I already knew how they'd qualified and how they'd been finishing lately, how much more could practice tell me? I left out one input at a time and predicted the 16 races in order again.
 
 | Input left out | None | Practice | Qualifying | Teammate gap | Recent finishes |
 |---|---:|---:|---:|---:|---:|
 | Average miss (percentage points) | 0.558 | 0.552 | 0.724 | 0.561 | 0.595 |
 
-I thought long runs in practice would be especially useful for predicting long runs in the race. My predictions actually got a little closer when I left practice out! Leaving out qualifying hurt the most. So why had its weight dropped from 0.744 in the Monaco equation to 0.250 in the second one?
-
-The two dots way off to the right in the qualifying graph gave me a clue. Gabriel Bortoleto in São Paulo and Oliver Bearman in Las Vegas were both over 12% slower than the qualifying median, yet both were within 1% of the race reference. My first thought was rain. Bortoleto was on wet tires, but the weather records showed no rain during qualifying in Las Vegas.
-
-When I fitted the second equation again without those two results, the weight for qualifying went up to **0.505**. I kept both in the race-by-race test, since I couldn't have known ahead of time how quick either driver would be in the race.
+Leaving out qualifying hurt the most. Leaving out the gap to a teammate barely made a difference. And even though I'd seen the drivers do long runs in practice, my predictions actually got a little closer when I left practice out!
 
 ## Is anyone sandbagging?
 

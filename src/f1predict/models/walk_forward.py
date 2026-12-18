@@ -20,7 +20,7 @@ from sklearn.metrics import mean_absolute_error, r2_score
 from ..config import Config
 from ..features.practice_study import LONG_RUN_MINIMUM, write_practice_study
 from .pace_finish import BASIC_PACE_FEATURES, PACE_FEATURES
-from .pace_plots import plot_fitted_inputs, plot_normalization
+from .pace_plots import plot_coefficients, plot_measured_inputs, plot_normalization
 
 LOG = logging.getLogger("f1predict.models")
 
@@ -111,31 +111,60 @@ def _full_grid_scores(forecasts: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def _coefficient_row(number, stage, sample, features, beta):
+    """Record the exact rounds, driver count and parameters of one pace regression."""
+    return {
+        "round": int(number), "fit": stage, "first_round": int(sample["round"].min()),
+        "last_round": int(sample["round"].max()), "entries": len(sample),
+        "intercept": float(beta[0]), **dict(zip(features, beta[1:], strict=True)),
+    }
+
+
 def _fit_pace_models(frame: pd.DataFrame, pace_models: dict[str, list[str]], *,
-                     through: int = TEST_ROUNDS[-1]) -> dict[str, Any]:
-    """Fill pre-race predictions in round order and return the first scored round's weights."""
+                     through: int = TEST_ROUNDS[-1], basic_history: list[dict] | None = None) -> dict[str, Any]:
+    """Forecast from all earlier measured races and optionally save the four-input fits as used."""
     rounds = sorted(frame.loc[frame["round"] <= through, "round"].unique())
     measured = frame.dropna(subset=[PACE_TARGET])
     first_fits = {}
     for column, features in pace_models.items():
         frame[column] = np.nan
-        for r in rounds:
-            train = measured[measured["round"] < r]
+        for number in rounds:
+            train = measured[measured["round"] < number]
             if len(train) < 2:
                 continue
             try:
                 beta, med = _fit(train, features, PACE_TARGET)
             except ValueError:
                 continue  # Early rounds may have no past results for a whole input.
-            race = frame["round"] == r
+            race = frame["round"] == number
             frame.loc[race, column] = _predict(frame.loc[race], features, beta, med)
-            if r == TEST_ROUNDS[0]:
+            if basic_history is not None and column == "basic_pace" and number >= TEST_ROUNDS[0]:
+                basic_history.append(_coefficient_row(number, "forecast", train, features, beta))
+            if number == TEST_ROUNDS[0]:
                 first_fits[column] = {"intercept": float(beta[0]), "weights": dict(zip(features, beta[1:]))}
     return first_fits
 
 
+def _retrospective_fits(scored: pd.DataFrame, features: list[str]):
+    """Fit scored driver records cumulatively through each completed race, for description only."""
+    for number in sorted(scored["round"].unique()):
+        sample = scored.loc[scored["round"] <= number]
+        beta, medians = _fit(sample, features, PACE_TARGET)
+        yield _coefficient_row(number, "retrospective", sample, features, beta), beta, medians
+
+
+def _without_large_qualifying_gaps(sample: pd.DataFrame) -> dict[str, Any]:
+    """Check the influence of qualifying gaps above 10% without changing the scored forecasts."""
+    subset = sample.loc[~sample["quali_gap_pct"].gt(10)]
+    beta, _ = _fit(subset, BASIC_PACE_FEATURES, PACE_TARGET)
+    return {
+        "entries": len(subset), "intercept": float(beta[0]),
+        "weights": dict(zip(BASIC_PACE_FEATURES, beta[1:], strict=True)),
+    }
+
+
 def _write_pace_study(frame: pd.DataFrame, output: Path) -> dict[str, Any]:
-    """Forecast every measurable pace in order, then fit a separate descriptive regression."""
+    """Score the pre-race forecasts separately from the cumulative post-race fits."""
     models = {
         "basic_pace": BASIC_PACE_FEATURES,
         "pred_pace": PACE_FEATURES,
@@ -144,13 +173,18 @@ def _write_pace_study(frame: pd.DataFrame, output: Path) -> dict[str, Any]:
     }
     for name in BASIC_PACE_FEATURES:
         models[f"without_{name}"] = [feature for feature in BASIC_PACE_FEATURES if feature != name]
-    first_fits = _fit_pace_models(frame, models, through=int(frame["round"].max()))
+    history = []
+    first_fits = _fit_pace_models(frame, models, through=int(frame["round"].max()), basic_history=history)
     data = frame.loc[frame["round"].ge(TEST_ROUNDS[0]) & frame[PACE_TARGET].notna()].copy()
     metrics = {name: _metrics(data[PACE_TARGET].to_numpy(), data[name].to_numpy()) for name in models}
-    beta, medians = _fit(data, BASIC_PACE_FEATURES, PACE_TARGET)
+    retrospective = list(_retrospective_fits(data, BASIC_PACE_FEATURES))
+    history.extend(row for row, _, _ in retrospective)
+    coefficients = pd.DataFrame(history).sort_values(["round", "fit"])
+    coefficients.to_csv(output / "pace_coefficients.csv", index=False)
+    _, beta, medians = retrospective[-1]
     data["fitted_gap"] = _predict(data, BASIC_PACE_FEATURES, beta, medians)
-    sensitivity = data[~data["quali_gap_pct"].gt(10)]
-    check_beta, _ = _fit(sensitivity, BASIC_PACE_FEATURES, PACE_TARGET)
+    last_round = int(data["round"].max())
+    earlier = frame.loc[frame["round"].lt(last_round) & frame[PACE_TARGET].notna()]
     inputs = list(dict.fromkeys(feature for features in models.values() for feature in features))
     data[["round", "code", "team_name", *inputs, PACE_TARGET, *models, "fitted_gap"]].to_csv(
         output / "pace_study.csv", index=False
@@ -162,18 +196,20 @@ def _write_pace_study(frame: pd.DataFrame, output: Path) -> dict[str, Any]:
         "pre_race_inputs": models, "post_race_target": PACE_TARGET,
         "first_round_forecast_fits": first_fits,
         "forecast_metrics_earlier_rounds_only": metrics,
+        "last_round_forecast_check": {
+            "round": last_round, "training_entries": len(earlier),
+            "excluding_qualifying_gaps_above_10_pct": _without_large_qualifying_gaps(earlier),
+        },
         "retrospective_fit": {
             "intercept": float(beta[0]), "weights": dict(zip(BASIC_PACE_FEATURES, beta[1:])),
             "medians": medians,
-            "excluding_qualifying_gaps_above_10_pct": {
-                "entries": len(sensitivity), "intercept": float(check_beta[0]),
-                "weights": dict(zip(BASIC_PACE_FEATURES, check_beta[1:])),
-            },
+            "excluding_qualifying_gaps_above_10_pct": _without_large_qualifying_gaps(data),
         },
     }
     (output / "pace_study.json").write_text(json.dumps(summary, indent=2) + "\n")
     plot_normalization(frame, output / "normalized_gaps.png")
-    plot_fitted_inputs(data, output / "pace_inputs.png")
+    plot_measured_inputs(frame, output / "pace_inputs.png")
+    plot_coefficients(coefficients, output / "pace_coefficients.png")
     first = data[data["round"].eq(TEST_ROUNDS[0])]
     _plot_pace_distribution(first, output / "monaco_pace.png", "drivers with measured pace")
     return metrics

@@ -4,7 +4,11 @@ Run `make report` from the app directory to rebuild both studies. They answer di
 
 ## Race pace
 
-The [pace study](walk_forward/pace_study.csv) covers all 343 entries with a measured pace in rounds 6–21, including drivers who retired. The [settings and scores](walk_forward/pace_study.json) separate forecasts trained on earlier races from the single fit to all 343 entries.
+The [scatterplots](walk_forward/pace_inputs.png) compare each observed pre-race input with measured race pace across rounds 1–21. Each panel skips missing pairs. The orange dots show the median input and median race gap in each fifth of the data, sorted by that input.
+
+The [pace study](walk_forward/pace_study.csv) covers all 343 entries with a measured pace in rounds 6–21, including drivers who retired. The [settings and scores](walk_forward/pace_study.json) include the first forecast equation and the final fit to all 343 results.
+
+The [coefficient plot](walk_forward/pace_coefficients.png) and [round-by-round table](walk_forward/pace_coefficients.csv) track two fits of the four-input model. Each `forecast` uses every measured result from round 1 through the previous round. Each `retrospective` fit starts at round 6 and includes the round shown. At round 10 these samples contain 189 and 107 driver records respectively. Only the forecasts contribute to the scores.
 
 | Output column | How to read it |
 |---|---|
@@ -13,7 +17,7 @@ The [pace study](walk_forward/pace_study.csv) covers all 343 entries with a meas
 | `seconds_pace`, `rank_pace` | Each adds one pre-race input, the team's earlier gains in seconds or places from long runs. |
 | `without_*` | Refit the four-input model without the named input before each race. |
 | `race_pace_gap_pct` | Measured after the race. The [box plots](walk_forward/normalized_gaps.png) show the same drivers' race pace in seconds and as a percentage gap at four tracks. |
-| `fitted_gap` | Retrospective values for the [scatterplots](walk_forward/pace_inputs.png). Excluded from every forecast score. |
+| `fitted_gap` | Values from the final retrospective equation fitted to rounds 6–21. Excluded from every forecast score. |
 
 ## Team comparisons
 

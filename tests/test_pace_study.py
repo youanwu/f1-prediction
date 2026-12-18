@@ -5,7 +5,7 @@ import unittest
 import pandas as pd
 
 from f1predict.features.practice_study import add_long_run_history, long_run_seconds, team_weekends
-from f1predict.models.walk_forward import _fit_pace_models
+from f1predict.models.walk_forward import _fit_pace_models, _retrospective_fits
 
 
 class PaceStudyTests(unittest.TestCase):
@@ -62,3 +62,39 @@ class PaceStudyTests(unittest.TestCase):
         data.loc[2, "race_pace_gap_pct"] = 100
         _fit_pace_models(data, {"forecast": ["input"]}, through=21)
         self.assertAlmostEqual(data.loc[2, "forecast"], 5)
+
+    def test_each_fit_keeps_all_driver_records_since_its_first_round(self):
+        data = pd.DataFrame([
+            {"round": number, "input": value, "race_pace_gap_pct": number * value}
+            for number in range(1, 11) for value in (0, 1)
+        ])
+        history = []
+        _fit_pace_models(data, {"basic_pace": ["input"]}, basic_history=history)
+        scored = data.loc[data["round"].ge(6)]
+        history.extend(row for row, _, _ in _retrospective_fits(scored, ["input"]))
+        self.assertEqual(len(history), 10)
+        for row in history:
+            number = row["round"]
+            first, last = (1, number - 1) if row["fit"] == "forecast" else (6, number)
+            self.assertEqual((row["first_round"], row["last_round"]), (first, last))
+            self.assertEqual(row["entries"], 2 * (last - first + 1))
+            self.assertAlmostEqual(row["input"], (first + last) / 2)
+
+    def test_current_result_changes_the_retrospective_fit_and_only_later_forecasts(self):
+        data = pd.DataFrame({
+            "round": [1, 1, 6, 6, 6, 7], "input": [0, 1, 0, 1, 2, 1],
+            "race_pace_gap_pct": [1, 3, 1, 3, None, 3],
+        })
+        history = []
+        _fit_pace_models(data, {"basic_pace": ["input"]}, basic_history=history)
+        data.loc[3, "race_pace_gap_pct"] = 9
+        updated = []
+        _fit_pace_models(data, {"basic_pace": ["input"]}, basic_history=updated)
+        self.assertEqual(history[0], updated[0])
+        self.assertAlmostEqual(data.loc[3, "basic_pace"], 3)
+        self.assertEqual(updated[1]["entries"], 4)
+        self.assertAlmostEqual(updated[1]["input"], 5)
+        scored = data.loc[data["round"].ge(6)].dropna(subset=["race_pace_gap_pct"])
+        current, _, _ = next(_retrospective_fits(scored, ["input"]))
+        self.assertEqual(current["entries"], 2)
+        self.assertAlmostEqual(current["input"], 8)

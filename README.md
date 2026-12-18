@@ -271,4 +271,4 @@ I'd like to keep the four-input model and the one with `practice_race_gap` just 
 
 ---
 
-I used 61,996 lap records from 105 sessions through Las Vegas. I got the results and pit stop times from Jolpica through FastF1, and the practice times, tire data and race control messages from OpenF1. You can run `make report` to repeat the analysis and rebuild the graphs.
+I used 61,996 lap records from 105 sessions through Las Vegas. I got the results and pit stop times from Jolpica through FastF1, and the practice times, tire data and race control messages from OpenF1.

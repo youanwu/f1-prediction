@@ -149,6 +149,8 @@ The practice scatterplot convinced me that quick drivers in practice tended to b
 
 Leaving out qualifying hurt the most. Leaving out the gap to a teammate barely made a difference. And even though I'd seen the drivers do long runs in practice, my predictions actually got a little closer when I left practice out!
 
+Come to think of it, maybe I shouldn't have been so surprised about qualifying. It largely decides who starts up front, and in **19 of the 21 races** the winner started on the front row. How often did the driver with the quickest median lap start there? **17 times.** Starting up front might help a driver stay out of traffic. Then again, maybe the same speed that got him onto the front row showed up again in the race. A quick lap in practice doesn't earn you a better spot on the grid, so I was impressed that the rank correlation between practice and race pace was still **0.64**. Practice just told me very little extra once I knew the other three inputs.
+
 ## Is anyone sandbagging?
 
 After seeing how little practice helped my predictions, I thought of a joke I saw online about Ferrari going “gogogo” on Friday and “nonono” on Sunday.

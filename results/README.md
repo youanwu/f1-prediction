@@ -6,9 +6,9 @@ Run `make report` from the app directory to rebuild both studies. They answer di
 
 The [scatterplots](walk_forward/actual_race_pace_by_input.png) use the actual race gap for each driver in rounds 1–21. The vertical axis is `race_pace_gap_pct`, calculated as 100 times `median_gap_l` in the [race lap summaries](../data/csv/lap_summaries/race_pace.csv). Each panel skips missing pairs. The orange diamonds mark the median input and median race gap for each fifth of the observations, sorted by that input. No model outputs enter these plots.
 
-The [pace study](walk_forward/pace_study.csv) covers all 343 entries with a measured pace in rounds 6–21, including drivers who retired. The [settings and scores](walk_forward/pace_study.json) include the first forecast equation and the final fit to all 343 results.
+The [pace study](walk_forward/pace_study.csv) covers all 343 entries with a measured pace in rounds 6–21, including drivers who retired. The [settings and scores](walk_forward/pace_study.json) include the first forecast equation and a separate check for Las Vegas. In that check I left out earlier qualifying gaps above 10%. Only Bortoleto's São Paulo result met that condition. The alternative predictions are under `last_round_forecast_check` and don't count toward the scores.
 
-The [coefficient plot](walk_forward/pace_coefficients.png) and [round-by-round table](walk_forward/pace_coefficients.csv) track two fits of the four-input model. Each `forecast` uses every measured result from round 1 through the previous round. Each `retrospective` fit starts at round 6 and includes the round shown. At round 10 these samples contain 189 and 107 driver records respectively. Only the forecasts contribute to the scores.
+The [coefficient plot](walk_forward/pre_race_coefficients.png) shows the four weights I used before each race. The [round-by-round table](walk_forward/pace_coefficients.csv) also gives the constant term and the number of driver records. Each row uses every measured result from round 1 through the previous round. The 189 records I used for round 10 grew to 210 for round 11.
 
 | Output column | How to read it |
 |---|---|
@@ -17,7 +17,7 @@ The [coefficient plot](walk_forward/pace_coefficients.png) and [round-by-round t
 | `seconds_pace`, `rank_pace` | Each adds one pre-race input, the team's earlier gains in seconds or places from long runs. |
 | `without_*` | Refit the four-input model without the named input before each race. |
 | `race_pace_gap_pct` | Measured after the race. The [box plots](walk_forward/normalized_gaps.png) show the same drivers' race pace in seconds and as a percentage gap at four tracks. |
-| `fitted_gap` | Values from the final retrospective equation fitted to rounds 6–21. Excluded from every forecast score. |
+| `fitted_gap` | A separate equation fitted once to all 343 measured results from rounds 6–21. These values stay out of the coefficient plot and every forecast score. |
 
 ## Team comparisons
 

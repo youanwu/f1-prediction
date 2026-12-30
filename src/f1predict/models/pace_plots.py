@@ -104,44 +104,42 @@ def plot_measured_inputs(entries, path):
 
 
 def plot_coefficients(history, path):
-    """Show pre-race weights and separate post-race fits, with their sample sizes by round."""
-    fig, axes = plt.subplots(3, 2, figsize=(11.2, 8.5), sharex=True)
-    fig.subplots_adjust(left=0.075, right=0.975, top=0.81, bottom=0.085, wspace=0.19, hspace=0.55)
-    fig.text(0.025, 0.94, "How did the weights change from race to race?", color=INK, weight="bold", size=17)
+    """Show the four weights used to predict each race, using only earlier results."""
+    fig, axes = plt.subplots(2, 2, figsize=(11.2, 6.7), sharex=True)
+    fig.subplots_adjust(left=0.07, right=0.97, top=0.79, bottom=0.12, wspace=0.20, hspace=0.51)
+    fig.text(0.025, 0.935, "How much did one more race change the weights?", color=INK, weight="bold", size=17)
+    fig.text(0.025, 0.88, "Each dot shows the weight I used before that race. I included every earlier race, starting with round 1.",
+             color="#44586a", size=11)
     panels = {
-        "fp_longrun_pace": "Weight for practice", "quali_gap_pct": "Weight for qualifying",
-        "teammate_race_pace_gap": "Weight for the gap to a teammate", "driver_form": "Weight for recent finishes",
-        "intercept": "Constant term", "entries": "Driver records in each fit",
+        "fp_longrun_pace": "Practice gap", "quali_gap_pct": "Qualifying gap",
+        "teammate_race_pace_gap": "Gap to teammate", "driver_form": "Recent finishes",
     }
-    first, last = history["round"].min(), history["round"].max()
-    series = [
-        ("forecast", BLUE, "-", "o", "Forecast · all earlier rounds starting with round 1"),
-        ("retrospective", ORANGE, "--", "s", f"After the race · round {first} through the round shown"),
-    ]
+    rounds = history["round"]
+    first, last = rounds.min(), rounds.max()
+    gap_features = ["fp_longrun_pace", "quali_gap_pct"]
+    gap_limit = history[gap_features].max().max() * 1.12
     for axis, (name, title) in zip(axes.flat, panels.items()):
-        axis.set_title(title, loc="left", color=INK, weight="bold", size=11, pad=8)
+        axis.set_title(title, loc="left", color=INK, weight="bold", size=12, pad=9)
         axis.spines[:].set_visible(False)
         axis.set_axisbelow(True)
         axis.grid(axis="y", color="#dde5ea", lw=0.8)
         axis.tick_params(length=0, pad=5, labelcolor=INK, labelsize=9, labelbottom=True)
-        axis.yaxis.set_major_locator(MaxNLocator(nbins=4))
-        for stage, color, style, marker, label in series:
-            sample = history.loc[history["fit"].eq(stage)]
-            axis.plot(sample["round"], sample[name], color=color, linestyle=style, marker=marker, lw=2,
-                      ms=5.4, markeredgecolor="white", markeredgewidth=0.7, label=label)
-            if name == "entries":
-                for count in sample.loc[sample["round"].eq(10), name]:
-                    axis.annotate(str(count), (10, count), xytext=(0, 12 if stage == "forecast" else -12),
-                                  textcoords="offset points", ha="center", va="center", color=color, weight="bold")
+        axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
+        weights = history[name]
+        axis.plot(rounds, weights, color=BLUE, marker="o", lw=2.1, ms=6, markeredgecolor="white")
         axis.margins(y=0.12)
-        if history[name].min() >= 0:
+        if name in gap_features:
+            axis.set_ylim(top=gap_limit)
+        if weights.min() >= 0:
             axis.set_ylim(bottom=0)
-        else:
-            axis.axhline(0, color="#788d9a", lw=0.9, zorder=1)
-    axes[0, 0].set_xticks([*range(first, last, 2), last])
+        if len(weights) >= 2:
+            before, after = weights.iloc[-2:]
+            digits = 2 if name in gap_features else 3
+            axis.set_title(f"R{rounds.iloc[-2]} → R{last}     {before:.{digits}f} → {after:.{digits}f}",
+                           loc="right", color=BLUE, size=10, pad=9)
+            axis.axvspan(rounds.iloc[-2], last, color=BLUE, alpha=0.08, lw=0)
+    axes[0, 0].set_xticks(range(first, last + 1))
     axes[0, 0].set_xlim(first - 0.35, last + 0.35)
-    fig.supxlabel("Round", y=0.018, size=11, color=INK)
-    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper left", bbox_to_anchor=(0.019, 0.918),
-               ncol=2, frameon=False, fontsize=10.5, labelcolor=INK, handlelength=2.7, columnspacing=2)
+    fig.supxlabel("Round I was predicting", y=0.025, size=11, color=INK)
     fig.savefig(path, dpi=160)
     plt.close(fig)

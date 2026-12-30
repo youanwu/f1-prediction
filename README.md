@@ -119,43 +119,25 @@ For round 7, I added the 21 rows from Monaco to the 103 I already had and worked
 
 From Monaco through Las Vegas, I could check **343 predictions** against actual race pace. My average miss was **0.558 percentage points**.
 
-### How much did the weights change from race to race?
+### Did the weights settle down?
 
-I wondered how much one more race could change the equation. I plotted the weights I used before each race in blue. Starting at Monaco, I also fitted a second equation after each race, using all the races I'd tried to predict so far. I plotted those weights in orange.
+I figured the more races I had, the less the weights in my equation would change. So I plotted the four coefficients I used to predict each race, starting with Monaco.
 
-Here's how that worked at Spa, round 10.
+Take Spa, round 10. I used 189 rows from rounds 1–9 to work out the equation for Spa. Adding the 21 rows from Spa gave me 210 for round 11. The weight for qualifying went up just a little, from 0.718 to 0.736.
 
-| When I worked out the weights | Races I included | Driver records |
-|---|---|---:|
-| Before Spa, to predict round 10 | Rounds 1–9 | 189 |
-| After Spa, to look back at the races I'd predicted | Rounds 6–10 | 107 |
-| Before round 11, to make my next predictions | Rounds 1–10 | 210 |
+![Weights used before each race from rounds 6 to 21. After São Paulo the qualifying weight fell from 0.70 to 0.44, the practice weight rose from 0.17 to 0.40 and the weight for recent finishes nearly doubled.](results/walk_forward/pre_race_coefficients.png)
 
-Spa's 21 results went into the orange line at round 10. I had to wait until round 11 to use them for a prediction. Only the predictions I made before each race counted toward my scores.
+From Monaco all the way to São Paulo, the weight for qualifying stayed between about **0.70 and 0.75**. Over the same stretch, the weight for practice fell from 0.42 to 0.17. The weight for the gap to a teammate bounced around a bit. The one for recent finishes settled around 0.05 to 0.06 from rounds 12 through 20.
 
-![Fitted coefficients and number of driver records from rounds 6 to 21. The qualifying weight drops after São Paulo in round 20 and in the forecast for round 21.](results/walk_forward/pace_coefficients.png)
+By then I had 404 rows. How much difference could another 21 make?
 
-The orange line for practice went from 0.95 to 0.34 in just one race! Then again, I started with only 21 rows and more than doubled that number at the next race.
+Quite a bit, it turned out. When I added São Paulo, **three of the four weights changed more than they had after any other race**. Going into São Paulo, a one-point gap in qualifying counted about four times as much as a one-point gap in practice. By Las Vegas they counted almost the same! The weight for recent finishes nearly doubled, too.
 
-The blue lines were steadier. The weight for recent finishes settled around 0.05 to 0.06 from rounds 12 through 20. The one for the teammate gap bounced around a little more, but stayed positive all 16 races.
+Remember the two dots way off to the right in the qualifying graph? One was Gabriel Bortoleto in São Paulo. He was 12.62% slower than the qualifying median, but only 0.87% slower than the race reference. I left out just his São Paulo result and worked out the equation for Las Vegas again. The weight for qualifying went from **0.44 to 0.58**.
 
-What caught my eye was qualifying. From Monaco through round 20 its weight stayed between about **0.70 and 0.75**. Over the same stretch the weight for practice fell from 0.42 to 0.17. Then, going into Las Vegas, qualifying dropped to **0.44** and practice jumped back to **0.40**. What happened in São Paulo?
+The other dot was Oliver Bearman in Las Vegas. His best qualifying lap was 13.51% slower than the median. I wondered if it had rained both times. Bortoleto had been on wet tires in São Paulo, but the weather records showed no rain during qualifying in Las Vegas.
 
-The two dots way off to the right in the qualifying graph gave me a clue. Gabriel Bortoleto in São Paulo and Oliver Bearman in Las Vegas were both over 12% slower than the qualifying median, yet both were within 1% of the race reference. My first thought was rain. Bortoleto was on wet tires, but the weather records showed no rain during qualifying in Las Vegas.
-
-Bortoleto's result went into the orange line at round 20 and the blue line at round 21. I tried leaving out just his São Paulo result. Even with 424 other rows, that one change brought the qualifying weight for Las Vegas up from **0.44 to 0.58**. I still didn't know Bearman's race pace when I made that prediction.
-
-The last orange dots give the equation I got after Las Vegas, using all 343 results from rounds 6–21.
-
-```text
-fitted race pace gap (%) = −1.144
-                         + 0.342 × practice gap (%)
-                         + 0.250 × qualifying gap (%)
-                         + 0.047 × gap to teammate (seconds per lap)
-                         + 0.157 × average finish (places)
-```
-
-When I fitted this equation again without those two results, the weight for qualifying went from **0.250 to 0.505**. I kept both in the race-by-race test, since I couldn't have known ahead of time how quick either driver would be in the race.
+Would leaving out Bortoleto's result have helped me predict Bearman's race pace? My original prediction was 6.72% slower than the race reference. Without Bortoleto's result, I'd have said 8.47%. Bearman was only **0.50% slower**! I was way off both times, but my original prediction was closer. For the other 20 drivers, leaving out that one result changed my average miss by less than 0.01 percentage points.
 
 ### Which of the four inputs helped the most?
 

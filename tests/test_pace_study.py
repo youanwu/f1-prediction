@@ -7,8 +7,8 @@ from matplotlib.figure import Figure
 import pandas as pd
 
 from f1predict.features.practice_study import add_long_run_history, long_run_seconds, team_weekends
-from f1predict.models.pace_plots import INPUT_LABELS, plot_measured_inputs
-from f1predict.models.walk_forward import _fit_pace_models, _retrospective_fits
+from f1predict.models.pace_plots import INPUT_LABELS, plot_coefficients, plot_measured_inputs
+from f1predict.models.walk_forward import _fit_pace_models, _without_large_qualifying_gaps
 
 
 class PaceStudyTests(unittest.TestCase):
@@ -83,24 +83,22 @@ class PaceStudyTests(unittest.TestCase):
         _fit_pace_models(data, {"forecast": ["input"]}, through=21)
         self.assertAlmostEqual(data.loc[2, "forecast"], 5)
 
-    def test_each_fit_keeps_all_driver_records_since_its_first_round(self):
+    def test_each_forecast_keeps_all_driver_records_from_round_one(self):
         data = pd.DataFrame([
             {"round": number, "input": value, "race_pace_gap_pct": number * value}
-            for number in range(1, 11) for value in (0, 1)
+            for number in range(1, 22) for value in (0, 1)
         ])
         history = []
-        _fit_pace_models(data, {"basic_pace": ["input"]}, basic_history=history)
-        scored = data.loc[data["round"].ge(6)]
-        history.extend(row for row, _, _ in _retrospective_fits(scored, ["input"]))
-        self.assertEqual(len(history), 10)
+        _fit_pace_models(data, {"basic_pace": ["input"]}, through=21, basic_history=history)
+        self.assertEqual([row["round"] for row in history], list(range(6, 22)))
         for row in history:
             number = row["round"]
-            first, last = (1, number - 1) if row["fit"] == "forecast" else (6, number)
-            self.assertEqual((row["first_round"], row["last_round"]), (first, last))
-            self.assertEqual(row["entries"], 2 * (last - first + 1))
-            self.assertAlmostEqual(row["input"], (first + last) / 2)
+            self.assertEqual(row["fit"], "forecast")
+            self.assertEqual((row["first_round"], row["last_round"]), (1, number - 1))
+            self.assertEqual(row["entries"], 2 * (number - 1))
+            self.assertAlmostEqual(row["input"], number / 2)
 
-    def test_current_result_changes_the_retrospective_fit_and_only_later_forecasts(self):
+    def test_current_result_can_only_change_later_forecasts(self):
         data = pd.DataFrame({
             "round": [1, 1, 6, 6, 6, 7], "input": [0, 1, 0, 1, 2, 1],
             "race_pace_gap_pct": [1, 3, 1, 3, None, 3],
@@ -113,8 +111,32 @@ class PaceStudyTests(unittest.TestCase):
         self.assertEqual(history[0], updated[0])
         self.assertAlmostEqual(data.loc[3, "basic_pace"], 3)
         self.assertEqual(updated[1]["entries"], 4)
+        self.assertAlmostEqual(history[1]["input"], 2)
         self.assertAlmostEqual(updated[1]["input"], 5)
-        scored = data.loc[data["round"].ge(6)].dropna(subset=["race_pace_gap_pct"])
-        current, _, _ = next(_retrospective_fits(scored, ["input"]))
-        self.assertEqual(current["entries"], 2)
-        self.assertAlmostEqual(current["input"], 8)
+
+    def test_coefficient_plot_shows_one_forecast_line_for_each_input(self):
+        history = pd.DataFrame({
+            "round": [6, 7, 8],
+            **{name: [index, index + 0.1, index + 0.2] for index, name in enumerate(INPUT_LABELS)},
+        })
+        with patch.object(Figure, "savefig", autospec=True) as save:
+            plot_coefficients(history, "weights.png")
+        figure = save.call_args.args[0]
+        for axis, name in zip(figure.axes, INPUT_LABELS, strict=True):
+            self.assertEqual(len(axis.lines), 1)
+            self.assertEqual(axis.lines[0].get_xdata().tolist(), [6, 7, 8])
+            self.assertEqual(axis.lines[0].get_ydata().tolist(), history[name].tolist())
+
+    def test_large_qualifying_gap_check_keeps_the_next_race_intact(self):
+        training = pd.DataFrame({
+            "quali_gap_pct": [0, 1, 12], "fp_longrun_pace": 0, "teammate_race_pace_gap": 0,
+            "driver_form": 0, "race_pace_gap_pct": [1, 3, 0],
+        })
+        race = pd.DataFrame({
+            "code": ["ONE", "TWO"], "quali_gap_pct": [13, None], "fp_longrun_pace": 0,
+            "teammate_race_pace_gap": 0, "driver_form": 0,
+        })
+        check = _without_large_qualifying_gaps(training, race)
+        self.assertEqual(check["entries"], 2)
+        self.assertAlmostEqual(check["predictions_by_driver"]["ONE"], 27)
+        self.assertAlmostEqual(check["predictions_by_driver"]["TWO"], 2)

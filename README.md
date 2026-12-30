@@ -214,13 +214,13 @@ So I'd say Mercedes and Red Bull often moved up, but I wouldn't say Ferrari usua
 
 If Mercedes and Ferrari were equally quick in practice, should I give Mercedes a little more credit based on what I'd seen in earlier races?
 
-I could only measure a team's improvement **after the race**. Before the next race, though, I could look back at the team's changes in percentage points, like Ferrari's −0.45 at Monaco. I averaged those changes over the previous five rounds and called this fifth input `practice_race_gap`. I needed at least two results and used the same weights as for recent finishes.
+I could only measure a team's improvement **after the race**. Before the next race, though, I could look back at the team's changes in percentage points, like Ferrari's −0.45 at Monaco. I averaged those changes over the previous five rounds. I needed at least two results and used the same weights as for recent finishes. I kept this weekend's practice gap in the model and added the team's average as a fifth input, `practice_race_gap`.
 
 Over the 19 rounds with enough history, Mercedes was the only team with a positive average for this input, **+0.13 percentage points**. Ferrari averaged **−0.06**.
 
 I tried the same idea two more ways. In place of the percentage gap I used either **seconds gained per lap** or **places gained** from the long runs. Going from third to first counted as a gain of two places.
 
-I tested all four versions in race order on the same 343 entries. Besides checking how far off I was, I kept track of whether I tended to predict the drivers would be too quick or too slow. A positive *bias* means I expected them to be slower than they were.
+I tested all four versions on the same 343 entries. Before each race, I fitted each model using all the earlier races. Besides checking how far off I was, I kept track of whether I tended to predict the drivers would be too quick or too slow. A positive *bias* means I expected them to be slower than they were.
 
 To check **calibration**, I looked at how far apart I put the drivers. A slope of 1 would mean I got the differences right on average. With a slope of 0.761, a difference of one percentage point in my predictions corresponded to only about 0.76 points in the race.
 
@@ -233,7 +233,17 @@ To check **calibration**, I looked at how far apart I put the drivers. A slope o
 
 Of the three ideas, the one I had the most confidence in was counting places gained. It gave me the largest average error. Using seconds gained reduced the bias the most, while `practice_race_gap` gave me the smallest average error and brought the slope a little closer to 1. I was still putting the drivers too far apart.
 
-What if I'd finished this project two races earlier? Through round 19, my average error was 0.462 points with four inputs and 0.463 with `practice_race_gap`. **The entire lead came in the last two races.** I'd like to see a few more races before I say the extra input really helps.
+With `practice_race_gap`, my average miss got smaller for **7 of the 11 teams** and in **9 of the 16 races**. But what if I'd finished this project two races earlier? Through round 19, my average error was 0.462 points with four inputs and 0.463 with `practice_race_gap`. **The entire lead came in the last two races.** I'd like to see a few more races before I say the extra input really helps.
+
+### Did I give Mercedes enough credit?
+
+The weight on `practice_race_gap` came out negative all 16 times. So if two drivers were even on the other four inputs, I always predicted a quicker race pace for the one whose team usually gained more from practice to the race.
+
+Take Antonelli in Madrid. His practice gap was −1.20%. Over the previous five races (rounds 9–13), Mercedes' average gain from practice to the race was **0.33 percentage points**. How much credit did my model give Mercedes for that? The weight was −0.19, so that part of the equation made my prediction about 0.06 points quicker.
+
+My first model predicted Antonelli would be 1.43% quicker than the race reference. With Mercedes' history, I got 1.49%. He was actually **1.53% quicker**.
+
+So did that work for Mercedes in general? Across 31 predictions, I went from guessing Mercedes would be 0.047 points too slow on average to just 0.007. But a guess that's too slow one week can cancel out one that's too quick the next. When I counted how far off I was either way, my average miss actually went up a little, from **0.383 to 0.391** points.
 
 ## Where did Russell gain time in Australia?
 

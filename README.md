@@ -10,17 +10,23 @@ I decided to work on the second question first. Although the drivers practice bo
 
 I still had to be careful about using race pace to predict the finishing order. The driver with the quickest median lap won **16 of the 21 races**. In Australia, though, Kimi Antonelli's median lap was 83.02 seconds and George Russell's was 83.09. Russell won. I'll come back to what happened between the two of them.
 
+## Which laps did I count?
+
+In Australia, Russell took 92.69 seconds to finish his first lap and 85.01 to finish his second. That's almost eight seconds quicker! Then again, he started the first lap from a standstill.
+
+So I left out the first lap for everyone. I also skipped laps going into or coming out of the pits and laps with a caution message. That last check can miss later laps if the caution stays in effect.
+
+For each race, I put everyone's remaining laps together and took the median as my reference time. For each driver's own median, I also dropped unusually slow laps, including any that took over 7% longer than his best lap on that set of tires.
+
+In the end, I used **19,757 of the 24,524 timed race laps**. Almost one in five didn't count.
+
 ## What exactly am I predicting?
 
-I use a driver's median lap time to represent a typical lap. For a reference time, I put everyone's laps together and take the median for the whole field.
-
-Before the race starts, I try to predict by what percentage each driver's typical lap will be quicker or slower than the reference. I call that my **predicted race pace gap**. A prediction of −1% means 1% quicker, or 79.2 seconds if the reference turns out to be 80 seconds. After the race I can measure the gap and see how close I came.
+I use a driver's median lap time to represent a typical lap. Before the race starts, I try to predict by what percentage each driver's typical lap will be quicker or slower than the reference. I call that my **predicted race pace gap**. A prediction of −1% means 1% quicker, or 79.2 seconds if the reference turns out to be 80 seconds. After the race I can measure the gap and see how close I came.
 
 ```text
 measured race pace gap (%) = 100 × (driver's median lap time / race reference time − 1)
 ```
-
-Before finding the reference time, I left out the first lap, laps going into or coming out of the pits and laps with a caution message. My check can miss later laps if the caution stays in effect. For each driver's own median, I also left out unusually slow laps, including any that took over 7% longer than his best lap on that set of tires.
 
 ## Why I used percentages
 
